@@ -56,7 +56,7 @@ interval:
   - interval: 1s
     then:
       - lambda: |-
-          id(up_s)++;
+          id(join_s) = wifi::global_wifi_component->is_connected() ? 0 : id(join_s) + 1;
           id(join_s) = WiFi.status() == WL_CONNECTED ? 0 : id(join_s) + 1;
           const bool seen = id(presence).state;
           const bool at_desk = seen && id(distance).state <= id(desk_cm).state;

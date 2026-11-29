@@ -72,7 +72,7 @@ display:
     lambda: |-
       static uint32_t since = 0;   // when the burst ended
       static int n = 0;            // frames since leaving the desk
-      int shown = id(sit_s);
+      int shown = std::min(id(sit_s), 99 * 60 + 59);
       if (id(gone_s) == 0) {
         n = 0;
       } else if (id(sit_s) > 0) {
@@ -108,7 +108,7 @@ display:
 
       // 1: distance
       // micro-motion (still energy) then macro-motion (move energy), 0-100
-      if (id(presence).state)
+      if (id(presence).state && !std::isnan(cm))
         it.printf(0, 16, f, "Dist: %.0fcm / %.0f %.0f", cm, id(still_e).state, id(move_e).state);
 
       // 2: uptime
