@@ -9,3 +9,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261129t111427z
 - Repaired the fixer's misapplied [easy] suggestion in 902174f: restored id(up_s)++ and removed the leftover WiFi.status() line, so uptime counts again Undo: revert the first hunk of the interval lambda in esphome/common/sitting.yaml from 5b6cbfa ([#13](https://github.com/mark-brannan/home-automation/pull/13))
+
+### 20261129t111436z
+- Display pins went into a second table under the D1 mini radar table, not as rows of it, since that table's first column is LD2410C pins Undo: merge the four rows into the LD2410C table in docs/desk-presence-bringup.md ([#13](https://github.com/mark-brannan/home-automation/pull/13))
