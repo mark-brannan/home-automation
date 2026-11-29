@@ -3,6 +3,7 @@
 substitutions:
   name: desk-presence
   friendly_name: Desk Presence
+  break_s: "306"   # away this long clears a sitting: 6 s flash + 5 min break
 
 esphome:
   name: ${name}
@@ -50,7 +51,7 @@ sensor:
       name: Free Heap
 
 # Sitting timer and its two displays (TM1637 and SSD1306 OLED).
-# Pins: workshop projects/desk-presence-sensor/README.md, Wiring table.
+# Pins: docs/desk-presence-bringup.md, Wiring.
 i2c:
   sda: GPIO4   # D2
   scl: GPIO5   # D1
@@ -80,7 +81,7 @@ display:
           if (++n == 12) since = millis();
           if (n % 2 == 0) return;  // dark half of a flash (frame 1 lit)
         } else if (millis() - since >= 4000) {
-          shown = std::max(0, 306 - id(gone_s));
+          shown = std::max(0, ${break_s} - id(gone_s));
         }
       }
       it.printf("%02d.%02d", (shown / 60) % 100, shown % 60);
