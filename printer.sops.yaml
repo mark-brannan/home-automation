@@ -1,0 +1,25 @@
+k2plus_root_password: ENC[AES256_GCM,data:NKwk02s2y+9QlTzp5n3FDJ9hXPLzKA==,iv:Dhtr9oSORA2I8bOIrB+4zhCfqV/LSN6Y9baZRtbNK7s=,tag:0ipDjsOoSZH3TMr8gnwTQw==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBhTVpJTHYvWWtnTklPSTZF
+            U2h2UzNQZmJjZDJCQVhVTjVJWFlvT1BPTnlFClR0alpxeGpvSHhQWkxnYmJoNFVp
+            bDFOenNlaEtTUXVvOXpnU283STV0ekkKLS0tIEh4bHB3MUFIajdLb2E4OEtIQmgv
+            SmE2cFp6Q1FsVXVDTlpkU3VvSG5NK0kK2vvMy3aM4fY407HZihnVmu7cjXlbs/iW
+            e24d628aYR9Bp8JDNNLIATFWTLv8a0prEdMDV50jZtZ88SOGyyUjSg==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age16xptea77u3806d20c2yjktfcfj06p2cwqrw84zktrhzys768e9ss0027gk
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBzM2UzNUk3ZVh4aGlrcHRI
+            WndSUmhSMUNZWmFoVDBUaXoxUjE0a3IyRHpzCjRyS1pWZmE0QWhCWTRlMDFrekRQ
+            Y2kzV2drOEl6UllMSlFCblc2UkJzOG8KLS0tIENIYU5Pd3ZjM2F3SUoySW9vc0lx
+            V1ZGbi9HcCtqVkpweFRieEF2VWh1VncKdFO8zzcnU63Il4iF1HjZ54I3qbkSMafX
+            5U3mKJAz23gbbGyKYpexsSfVVtcG0/9afpJ/lVf2YJQgmKeVQ+U7Aw==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1a8je25wsr5x7vqznc7zfxjw9jswrwpallp5aphrtxsrcu7ws7shsvdez3q
+    lastmodified: "2026-12-01T04:11:32Z"
+    mac: ENC[AES256_GCM,data:wgHjmJPyDO7GIK0otki7URwri6swJCvr1r4egQg310CWOzhAkPdlKRcMUza1fFGvx1wZAEDFCH4F4F7n90zdoP/MYJ+Of3q1uXWKx2cj1dKO/VEG91dhLY96fdfhLf9RrADFY2466xA9+rlSMiL5bWJUnZLdwuvHHGVB75hQu1k=,iv:e4mNbZmdZQqATVgBQTCZ0u8hrQ9kbZlDEohKfU1lHOM=,tag:F/p1CB/lz4CdVknZQ6M2fQ==,type:str]
+    unencrypted_suffix: _unencrypted
+    version: 3.13.3
