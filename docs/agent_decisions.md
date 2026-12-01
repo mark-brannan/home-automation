@@ -12,3 +12,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261129t111436z
 - Display pins went into a second table under the D1 mini radar table, not as rows of it, since that table's first column is LD2410C pins Undo: merge the four rows into the LD2410C table in docs/desk-presence-bringup.md ([#13](https://github.com/mark-brannan/home-automation/pull/13))
+
+### 20261201t110103z
+- Workshop climate sensor goes over Wi-Fi on an ESP32, where a Zigbee sensor was also on the table Dew point is computed on the device, not in Home Assistant The device joins the network in the shared Wi-Fi secret; a differently named workshop access point needs a second entry Undo: delete esphome/workshop-climate.yaml ([#14](https://github.com/mark-brannan/home-automation/pull/14))
