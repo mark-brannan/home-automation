@@ -1,9 +1,9 @@
-# Workshop climate: ESP32 + SHT4x temperature and humidity sensor, on Wi-Fi.
+# Workshop: ESP32 + SHT4x temperature and humidity sensor, on Wi-Fi.
 # The workshop is an unheated metal building, so dew point is reported too:
 # surfaces colder than it collect condensation.
 substitutions:
-  name: workshop-climate
-  friendly_name: Workshop Climate
+  name: workshop
+  friendly_name: Workshop
 
 esphome:
   name: ${name}
