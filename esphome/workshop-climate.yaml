@@ -35,15 +35,21 @@ sensor:
     humidity:
       id: workshop_humidity
       name: Humidity
+      # The SHT4x publishes temperature first, then humidity, from one read,
+      # so both are fresh here.
+      on_value:
+        then:
+          - component.update: workshop_dew_point
 
   # Magnus approximation, from the two readings above.
   - platform: template
+    id: workshop_dew_point
     name: Dew point
     device_class: temperature
     state_class: measurement
     unit_of_measurement: "°C"
     accuracy_decimals: 1
-    update_interval: 60s
+    update_interval: never
     lambda: |-
       const float t = id(workshop_temperature).state;
       const float rh = id(workshop_humidity).state;
