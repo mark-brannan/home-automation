@@ -15,3 +15,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261201t110103z
 - Workshop climate sensor goes over Wi-Fi on an ESP32, where a Zigbee sensor was also on the table Dew point is computed on the device, not in Home Assistant The device joins the network in the shared Wi-Fi secret; a differently named workshop access point needs a second entry Undo: delete esphome/workshop-climate.yaml ([#14](https://github.com/mark-brannan/home-automation/pull/14))
+
+### 20261203t022412z
+- Workshop device named workshop (friendly name Workshop) Undo: rename back; nothing flashed Said: https://github.com/mark-brannan/home-automation/pull/14#discussion_r4779019752 ([#14](https://github.com/mark-brannan/home-automation/pull/14))
