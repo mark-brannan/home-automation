@@ -1,0 +1,63 @@
+# Workshop: ESP32 + SHT4x temperature and humidity sensor, on Wi-Fi.
+# The workshop is an unheated metal building, so dew point is reported too:
+# surfaces colder than it collect condensation.
+substitutions:
+  name: workshop
+  friendly_name: Workshop
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+esp32:
+  board: esp32dev
+
+packages:
+  wifi: !include common/wifi.yaml
+  api: !include common/api.yaml
+  ota: !include common/ota.yaml
+  logger: !include common/logger.yaml
+  web: !include common/web.yaml
+
+# SHT4x SDA -> GPIO21, SCL -> GPIO22, VIN -> 3V3, GND -> GND.
+# Mount the sensor on a short lead, clear of the ESP32: the board's own heat
+# reads a degree or two high when the two sit together.
+i2c:
+  sda: GPIO21
+  scl: GPIO22
+
+sensor:
+  - platform: sht4x
+    update_interval: 60s
+    temperature:
+      id: workshop_temperature
+      name: Temperature
+    humidity:
+      id: workshop_humidity
+      name: Humidity
+      # The SHT4x publishes temperature first, then humidity, from one read,
+      # so both are fresh here.
+      on_value:
+        then:
+          - component.update: workshop_dew_point
+
+  # Magnus approximation, from the two readings above.
+  - platform: template
+    id: workshop_dew_point
+    name: Dew point
+    device_class: temperature
+    state_class: measurement
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    update_interval: never
+    lambda: |-
+      const float t = id(workshop_temperature).state;
+      const float rh = id(workshop_humidity).state;
+      if (isnan(t) || isnan(rh) || rh <= 0) return NAN;
+      const float g = log(rh / 100.0f) + (17.62f * t) / (243.12f + t);
+      return (243.12f * g) / (17.62f - g);
+
+  # How well the workshop access point reaches the sensor.
+  - platform: wifi_signal
+    name: WiFi signal
+    update_interval: 60s
