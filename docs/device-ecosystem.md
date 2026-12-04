@@ -19,6 +19,7 @@ Many devices are only half connected: in a vendor app or Alexa, but not in HA.
 | Sengled | Zigbee | Contact sensors | Not yet |
 | Centralite | Zigbee | Leak sensor | Not yet |
 | Blink | WiFi, cloud | Cameras, doorbells | Not yet |
+| Schlage | Unknown | Door locks | Not yet |
 | Amazon Echo | WiFi; some Echos are Zigbee hubs | Speakers, displays, air quality monitors | Not yet |
 | ecobee | WiFi | Thermostat | Not yet |
 | ESPHome | WiFi | Our own boards (desk presence, workshop) | `esphome` |
