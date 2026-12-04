@@ -19,11 +19,9 @@ home and the desk. Layout is in [README.md](README.md).
 - Tool versions: `requirements-ci.txt`.
 
 ## Device inventory
-- Every device seen through any signal (LAN sweep, MAC prefix, a protocol
-  broadcast, a Bluetooth, Zigbee or Z-Wave scan, HA, SmartThings, Alexa, a
-  vendor app) goes on the private inventory in the state repo:
-  `state/home-automation/device-inventory.md`. Every scan updates it.
-  Rows are never deleted, only given a status.
+- Any signal (a scan, a hub, a vendor app) puts a device on the private inventory.
+- The inventory lives in the state repo: `state/home-automation/device-inventory.md`.
+- Every scan updates it. Rows are never deleted, only given a status.
 - It's private only because it names people. Vendors, protocols and device
   kinds, locks and cameras included, are fine to publish:
   `docs/device-ecosystem.md` holds that view; keep it current.
