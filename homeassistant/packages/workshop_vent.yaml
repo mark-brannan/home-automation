@@ -2,7 +2,7 @@
 # Home Assistant package: the workshop's outside exhaust fan (an Enbrighten WiFi plug).
 # Drop in <config>/packages/ (homeassistant: packages: !include_dir_named packages).
 # The workshop repo's `shop vent` switches it and calls the purge below; see docs/workshop-vent-fan.md.
-# switch.workshop_exhaust_fan is the expected entity id; confirm it in Developer Tools > States.
+# switch.workshop_exhaust_fan is the Tuya plug's entity, renamed in HA from switch.workshop_exhaust_fan_socket.
 
 script:
   workshop_vent_purge:

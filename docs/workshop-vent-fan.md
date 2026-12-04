@@ -9,7 +9,7 @@ through the Tuya integration, so it is cloud-switched: its state reports back a 
 | Switch entity | `switch.workshop_exhaust_fan` (device "Workshop Exhaust Fan") |
 | Purge script | `script.workshop_vent_purge`: on, wait `minutes`, off. Source: `homeassistant/packages/workshop_vent.yaml` |
 | Who calls it | the workshop repo's `shop vent`, and `shop watch` at a job's start and end |
-| When it runs | `projects/k2-plus-mods/rear-exhaust.md` in the workshop repo: off while the chamber is held hot, on for the purge |
+| When it runs | `projects/k2-plus-mods/rear-exhaust.md` in the workshop repo: off while the chamber holds heat, on to purge |
 
 The live script was created through HA's script config API (it sits in `scripts.yaml`), since no package
 from `packages/` shows as live in HA (2026-12-04). Deploying the package means deleting that copy first.
