@@ -1,6 +1,6 @@
 # Workshop exhaust fan
 
-The fan that pulls the K2 Plus chamber's air outside runs on an Enbrighten WiFi plug (Tuya-based),
+The fan that pulls the K2 Plus chamber's air outside runs on an Enbrighten WiFi plug,
 re-linked to the workshop WiFi in the Enbrighten app on 2026-12-04.
 
 | Piece | Where |
@@ -12,4 +12,4 @@ re-linked to the workshop WiFi in the Enbrighten app on 2026-12-04.
 
 ## Still to do
 
-- Add the plug to Home Assistant (Tuya integration, or local Tuya) and confirm the entity id.
+- Find how the plug talks (its platform is unknown), add it to Home Assistant and confirm the entity id.
