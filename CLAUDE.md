@@ -25,6 +25,7 @@ home and the desk. Layout is in [README.md](README.md).
   `state/home-automation/device-inventory.md`. Every scan updates it.
   Rows are never deleted, only given a status.
 - It's private because it names people and shows which locks and cameras
-  are down. Keep its contents out of this public repo.
+  are down. Vendors, protocols and device kinds are fine to publish:
+  `docs/device-ecosystem.md` holds that view; keep it current.
 - Never switch a device to find out what it is. Use read-only evidence and
   ask Solace.
