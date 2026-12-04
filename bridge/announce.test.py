@@ -29,12 +29,25 @@ TOOL = Path(__file__).resolve().parent / "announce"
 class FakeHA(http.server.BaseHTTPRequestHandler):
     calls = []
 
+    redirect = None
+
     def do_POST(self):
+        if FakeHA.redirect:
+            FakeHA.calls.append((self.path, self.headers["Authorization"], None))
+            self.send_response(302)
+            self.send_header("Location", FakeHA.redirect)
+            self.end_headers()
+            return
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         FakeHA.calls.append((self.path, self.headers["Authorization"], body))
         self.send_response(200)
         self.end_headers()
         self.wfile.write(b"[]")
+
+    def do_GET(self):
+        FakeHA.calls.append((self.path, self.headers["Authorization"], None))
+        self.send_response(200)
+        self.end_headers()
 
     def log_message(self, *a):
         pass
@@ -52,6 +65,7 @@ class AnnounceTest(unittest.TestCase):
 
     def setUp(self):
         FakeHA.calls.clear()
+        FakeHA.redirect = None
         self.tmp = tempfile.TemporaryDirectory()
         cfg = Path(self.tmp.name) / "config.json"
         cfg.write_text(json.dumps({
@@ -122,6 +136,12 @@ class AnnounceTest(unittest.TestCase):
         self.assertIn("cancelled 1", r.stdout)
         time.sleep(2)
         self.assertEqual(FakeHA.calls, [])
+
+    def test_a_redirect_is_not_followed_with_the_token(self):
+        FakeHA.redirect = f"http://127.0.0.1:{self.server.server_port}/elsewhere"
+        r = self.run_tool("alarm", "Test.")
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual([c[0] for c in FakeHA.calls], ["/api/services/notify/alexa_media"])
 
     def test_ha_down_is_exit_1(self):
         cfg = Path(self.tmp.name) / "down.json"
