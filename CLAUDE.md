@@ -28,4 +28,4 @@ home and the desk. Layout is in [README.md](README.md).
   kinds, locks and cameras included, are fine to publish:
   `docs/device-ecosystem.md` holds that view; keep it current.
 - Never switch a device to find out what it is. Use read-only evidence and
-  ask Solace.
+  ask the user.

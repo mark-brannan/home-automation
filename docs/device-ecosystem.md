@@ -24,4 +24,4 @@ Many devices are only half connected: in a vendor app or Alexa, but not in HA.
 | ecobee | WiFi | Thermostat | Not yet |
 | ESPHome | WiFi | Our own boards (desk presence, workshop) | `esphome` |
 | Creality K2 Plus | WiFi, Moonraker | 3D printer | Moonraker integration |
-| Roku, Samsung, Xbox, Bosch | WiFi | TVs, console, dishwasher | Roku and Xbox only |
+| Roku, Samsung, Xbox, Bosch | WiFi | TVs, console, dishwasher | `roku`, `xbox`; Samsung and Bosch not yet |
