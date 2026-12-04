@@ -20,8 +20,8 @@ Many devices are only half connected: in a vendor app or Alexa, but not in HA.
 | Centralite | Zigbee | Leak sensor | Not yet |
 | Blink | WiFi, cloud | Cameras, doorbells | Not yet |
 | Schlage | Unknown | Door locks | Not yet |
-| Amazon Echo | WiFi; some Echos are Zigbee hubs | Speakers, displays, air quality monitors | Not yet |
+| Amazon Echo | WiFi; some Echos are Zigbee hubs | Speakers, displays, air quality monitors | Alexa Media Player (cloud), see [alexa-media-player.md](alexa-media-player.md) |
 | ecobee | WiFi | Thermostat | Not yet |
 | ESPHome | WiFi | Our own boards (desk presence, workshop) | `esphome` |
-| Creality K2 Plus | WiFi, Moonraker | 3D printer | Moonraker integration |
+| Creality K2 Plus | WiFi, Moonraker | 3D printer | `moonraker` (Marketplace) |
 | Roku, Samsung, Xbox, Bosch | WiFi | TVs, console, dishwasher | `roku`, `xbox`; Samsung and Bosch not yet |

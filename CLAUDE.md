@@ -22,8 +22,8 @@ home and the desk. Layout is in [README.md](README.md).
 - Any signal (a scan, a hub, a vendor app) puts a device on the private inventory.
 - The inventory lives in the state repo: `state/home-automation/device-inventory.md`.
 - Every scan updates it. Rows are never deleted, only given a status.
-- It's private only because it names people. Vendors, protocols and device
-  kinds, locks and cameras included, are fine to publish:
-  `docs/device-ecosystem.md` holds that view; keep it current.
+- It's private only because it names people.
+- Vendors, protocols and device kinds, locks and cameras included, are fine to publish.
+- `docs/device-ecosystem.md` holds that public view; keep it current.
 - Never switch a device to find out what it is. Use read-only evidence and
   ask the user.
