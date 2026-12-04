@@ -13,7 +13,7 @@ http://homeassistant.local/ (192.168.0.142), plain port 80, no `:8123`. `.local`
 | `esphome/` | One YAML per device; `common/` holds shared blocks (wifi, api, logging). |
 | `esphome/secrets.sops.yaml` | WiFi and API secrets, sops-encrypted. Decrypt to `esphome/secrets.yaml` (gitignored) to build. |
 | `homeassistant/` | Home Assistant config directory. |
-| `bridge/` | Scripts that carry device data to consumers outside Home Assistant. |
+| `bridge/` | Scripts between Home Assistant and consumers outside it; `announce` speaks alerts on the Echos. |
 | `docs/` | Design notes and decisions. |
 | `telemetry/` | Self-contained Claude telemetry stack: OTel collector, VictoriaMetrics, VictoriaLogs. |
 
