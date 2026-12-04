@@ -17,3 +17,14 @@ home and the desk. Layout is in [README.md](README.md).
 - For a device YAML: `python3 scripts/stub_esphome_secrets.py && esphome config esphome/<device>.yaml`
   (CI does the same with placeholder secrets).
 - Tool versions: `requirements-ci.txt`.
+
+## Device inventory
+- Every device seen through any signal (LAN sweep, MAC prefix, a protocol
+  broadcast, a Bluetooth, Zigbee or Z-Wave scan, HA, SmartThings, Alexa, a
+  vendor app) goes on the private inventory in the state repo:
+  `state/home-automation/device-inventory.md`. Every scan updates it.
+  Rows are never deleted, only given a status.
+- It's private because it names people and shows which locks and cameras
+  are down. Keep its contents out of this public repo.
+- Never switch a device to find out what it is. Use read-only evidence and
+  ask Solace.
