@@ -13,3 +13,7 @@ through the Tuya integration, so it is cloud-switched: its state reports back a 
 
 The live script was created through HA's script config API (it sits in `scripts.yaml`), since no package
 from `packages/` shows as live in HA (2026-12-04). Deploying the package means deleting that copy first.
+
+The purge's off step needs the script run alive through its delay; a HA restart or reload drops it. The
+package's `workshop_vent_fan_cap` automation is the net: it turns the fan off after 60 minutes on, with no
+run needed. It also caps a plain `shop vent on`. Like the script, it isn't live in HA until the package is deployed.

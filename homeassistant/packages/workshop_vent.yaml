@@ -27,3 +27,22 @@ script:
       - action: switch.turn_off
         target:
           entity_id: switch.workshop_exhaust_fan
+
+# Safety net that needs no live script run: a restart, reload or core update during
+# the purge's delay drops the run, so its turn_off never fires. The 60 is the
+# purge field's own max, so it never cuts a legitimate purge short. It also caps a
+# plain `shop vent on`. After a restart the plug re-reports "on" and the timer
+# starts afresh, so the worst case is one more hour.
+automation:
+  - id: workshop_vent_fan_cap
+    alias: Workshop vent fan cap
+    triggers:
+      - trigger: state
+        entity_id: switch.workshop_exhaust_fan
+        to: "on"
+        for:
+          minutes: 60
+    actions:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.workshop_exhaust_fan
