@@ -1,0 +1,48 @@
+---
+# Home Assistant package: the workshop's outside exhaust fan (an Enbrighten WiFi plug).
+# Drop in <config>/packages/ (homeassistant: packages: !include_dir_named packages).
+# The workshop repo's `shop vent` switches it and calls the purge below; see docs/workshop-vent-fan.md.
+# switch.workshop_exhaust_fan is the Tuya plug's entity, renamed in HA from switch.workshop_exhaust_fan_socket.
+
+script:
+  workshop_vent_purge:
+    alias: Workshop vent purge
+    description: Exhaust fan on for a set time, then off. The timer lives here so a sleeping box never leaves it on.
+    mode: restart
+    fields:
+      minutes:
+        description: How long the fan runs.
+        default: 5
+        selector:
+          number:
+            min: 1
+            max: 60
+            unit_of_measurement: min
+    sequence:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.workshop_exhaust_fan
+      - delay:
+          minutes: "{{ minutes | default(5) | float }}"
+      - action: switch.turn_off
+        target:
+          entity_id: switch.workshop_exhaust_fan
+
+# Safety net that needs no live script run: a restart, reload or core update during
+# the purge's delay drops the run, so its turn_off never fires. The 60 is the
+# purge field's own max, so it never cuts a legitimate purge short. It also caps a
+# plain `shop vent on`. After a restart the plug re-reports "on" and the timer
+# starts afresh, so the worst case is one more hour.
+automation:
+  - id: workshop_vent_fan_cap
+    alias: Workshop vent fan cap
+    triggers:
+      - trigger: state
+        entity_id: switch.workshop_exhaust_fan
+        to: "on"
+        for:
+          minutes: 60
+    actions:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.workshop_exhaust_fan
