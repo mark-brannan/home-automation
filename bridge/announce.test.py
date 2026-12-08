@@ -130,12 +130,52 @@ class AnnounceTest(unittest.TestCase):
         self.assertEqual(self.run_tool("pending").stdout, "")
 
     def test_cancel_before_the_wait_keeps_it_silent(self):
-        self.run_tool("nudge", "A session is waiting on you.", "--after", "0.02")
+        self.run_tool("nudge", "A session is waiting on you.", "--after", "0.05")
         self.assertEqual(len(self.run_tool("pending").stdout.splitlines()), 1)
         r = self.run_tool("cancel")
         self.assertIn("cancelled 1", r.stdout)
-        time.sleep(2)
+        time.sleep(3.5)
         self.assertEqual(FakeHA.calls, [])
+
+    def test_a_nudge_long_past_due_is_dropped_unspoken(self):
+        pend = Path(self.env["ANNOUNCE_STATE"]) / "pending"
+        pend.mkdir(parents=True, exist_ok=True)
+        item = {"id": "stale001", "due": time.time() - 3600,
+                "body": {"message": "Claude here. Old.", "target": ["x"], "data": {}}}
+        (pend / "stale001.json").write_text(json.dumps(item))
+        self.run_tool("_fire", "stale001")
+        self.assertEqual(FakeHA.calls, [])
+        self.assertFalse((pend / "stale001.json").exists())
+
+    def test_pending_drops_a_nudge_whose_sleeper_is_gone(self):
+        pend = Path(self.env["ANNOUNCE_STATE"]) / "pending"
+        pend.mkdir(parents=True, exist_ok=True)
+        item = {"id": "dead0001", "due": time.time() - 3600, "body": {"message": "Old."}}
+        (pend / "dead0001.json").write_text(json.dumps(item))
+        self.assertEqual(self.run_tool("pending").stdout, "")
+        self.assertFalse((pend / "dead0001.json").exists())
+
+    def test_a_failed_nudge_is_recorded_and_listed(self):
+        cfg = Path(self.tmp.name) / "down2.json"
+        with socket.socket() as sk:
+            sk.bind(("127.0.0.1", 0))
+            port = sk.getsockname()[1]
+        cfg.write_text(json.dumps({"ha_url": f"http://127.0.0.1:{port}", "targets": ["x"]}))
+        pend = Path(self.env["ANNOUNCE_STATE"]) / "pending"
+        pend.mkdir(parents=True, exist_ok=True)
+        item = {"id": "fail0001", "due": time.time(),
+                "body": {"message": "Claude here. Hi.", "target": ["x"], "data": {}}}
+        (pend / "fail0001.json").write_text(json.dumps(item))
+        r = self.run_tool("_fire", "fail0001", env={**self.env, "ANNOUNCE_CONFIG": str(cfg)})
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("FAILED", self.run_tool("pending").stdout)
+
+    def test_nudge_after_must_be_positive(self):
+        self.assertEqual(self.run_tool("nudge", "Hi.", "--after", "-5").returncode, 2)
+
+    def test_unreadable_config_is_exit_2(self):
+        r = self.run_tool("alarm", "Test.", env={**self.env, "ANNOUNCE_CONFIG": "/nonexistent"})
+        self.assertEqual(r.returncode, 2)
 
     def test_a_redirect_is_not_followed_with_the_token(self):
         FakeHA.redirect = f"http://127.0.0.1:{self.server.server_port}/elsewhere"
