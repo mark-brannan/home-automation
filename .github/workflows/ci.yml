@@ -75,13 +75,23 @@ jobs:
             echo "::endgroup::"
           done
 
+  # bridge/announce against a stand-in Home Assistant; nothing is spoken. ~5 s.
+  announce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 bridge/announce.test.py
+
   # Refuses to call an empty PR green.
   nonempty:
     uses: mark-brannan/.github/.github/workflows/nonempty-diff.yml@main
 
   # The single required status check, reported as "ci-gate / gate".
   ci-gate:
-    needs: [yamllint, secrets-encrypted, esphome-config, nonempty]
+    needs: [yamllint, secrets-encrypted, esphome-config, announce, nonempty]
     if: always()
     permissions: {}
     uses: mark-brannan/.github/.github/workflows/ci-gate.yml@main
