@@ -23,6 +23,9 @@ home and the desk. Layout is in [README.md](README.md).
 - The inventory lives in the state repo: `state/home-automation/device-inventory.md`.
 - Every scan updates it. Rows are never deleted, only given a status from
   the file's own list of status values.
+- A device is marked `guest` only when the agent can positively identify it
+  as a guest's. If there is ambiguity, treat it as the household's, or ask
+  the user to disambiguate.
 - It's private only because it names people.
 - Vendors, protocols and device kinds, locks and cameras included, are fine to publish.
 - `docs/device-ecosystem.md` holds that public view; keep it current.
