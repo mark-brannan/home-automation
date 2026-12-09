@@ -17,3 +17,17 @@ home and the desk. Layout is in [README.md](README.md).
 - For a device YAML: `python3 scripts/stub_esphome_secrets.py && esphome config esphome/<device>.yaml`
   (CI does the same with placeholder secrets).
 - Tool versions: `requirements-ci.txt`.
+
+## Device inventory
+- Any signal (a scan, a hub, a vendor app) puts a device on the private inventory.
+- The inventory lives in the state repo: `state/home-automation/device-inventory.md`.
+- Every scan updates it. Rows are never deleted, only given a status from
+  the file's own list of status values.
+- A device is marked `guest` only when the agent can positively identify it
+  as a guest's. If there is ambiguity, treat it as the household's, or ask
+  the user to disambiguate.
+- It's private only because it names people.
+- Vendors, protocols and device kinds, locks and cameras included, are fine to publish.
+- `docs/device-ecosystem.md` holds that public view; keep it current.
+- Never switch a device to find out what it is. Use read-only evidence and
+  ask the user.
