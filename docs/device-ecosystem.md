@@ -12,8 +12,8 @@ Many devices are only half connected: in a vendor app or Alexa, but not in HA.
 | TP-Link Kasa | WiFi | HS100 plugs | `tplink` (local) |
 | TP-Link Tapo | WiFi | Cameras | Not yet |
 | Leviton | WiFi, HomeKit | Dimmers, bridge | `homekit_controller` |
-| Enbrighten | WiFi | Plugs (one runs the 3D printer vent fan) | Not yet |
-| Tuya / Smart Life | WiFi | At least one ESP-based device | Not yet |
+| Enbrighten | WiFi, Tuya | Plugs (one runs the 3D printer vent fan) | `tuya` (cloud), see [workshop-vent-fan.md](workshop-vent-fan.md) |
+| Tuya / Smart Life | WiFi | At least one ESP-based device | `tuya` (cloud) |
 | eWeLink / Sonoff | Zigbee via SmartThings | Outlet, temperature and humidity sensor | `smartthings` |
 | Aqara | Zigbee via the Aqara hub (M1S) | Sensors | Not yet |
 | Sengled | Zigbee | Contact sensors | Not yet |
