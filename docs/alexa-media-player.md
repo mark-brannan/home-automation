@@ -24,4 +24,5 @@ arrives as an update in the Marketplace.
   device is off or away. That is not a fault.
 - **Speaking from HA:** `notify.alexa_media_<device>` with
   `data: {type: announce}` or `type: tts`. An announcement plays out loud in
-  the room, so test with care.
+  the room, so test with care. `bridge/announce` wraps this for alerts; its
+  targets are in `bridge/announce.json`.
