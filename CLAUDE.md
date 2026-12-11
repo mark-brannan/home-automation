@@ -12,12 +12,12 @@ home and the desk. Layout is in [README.md](README.md).
   `secrets.yaml` or a `*.sops.*` file that is not really encrypted.
 
 ## Home Assistant changes
-- Claude has its own HA account, and its credentials (more than one kind)
-  are in sops so that it can reach the HA installation and change things.
-  They are in `/home/solace/secrets/`; look there before asking for one.
-- When we talk about a settings change, offer to do the work. Installing
-  an integration or add-on, or changing a setting, is toil when the user
-  doesn't learn from it or care about the intermediate steps.
+- Claude has its own HA account. Its credentials are sops files under
+  `/home/solace/secrets/`; bridge tools read decrypted copies in `~/.config/secrets/`.
+- Look there before asking for a credential.
+- When a settings change comes up, offer to do it.
+- Installing an integration or add-on, or changing a setting, is toil when
+  the user doesn't learn from it or care about the intermediate steps.
 - The exception: when the user wants to learn *how* to do something and
   build expertise, walk them through it instead.
 
