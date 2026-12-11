@@ -16,10 +16,8 @@ home and the desk. Layout is in [README.md](README.md).
 - Bridge tools read decrypted copies in `~/.config/secrets/`.
 - Check they exist before asking for a credential; the tools read the file, you never print it.
 - When a settings change comes up, offer to do it.
-- Installing an integration or add-on, or changing a setting, is toil when
-  the user doesn't learn from it or care about the intermediate steps.
-- The exception: when the user wants to learn *how* to do something and
-  build expertise, walk them through it instead.
+- An install or setting change is toil unless the user learns from it or cares about the steps.
+- If the user wants to learn *how* and build expertise, walk them through it instead.
 
 ## Checks before a PR
 - `yamllint --strict .`
