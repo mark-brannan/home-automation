@@ -14,7 +14,8 @@ home and the desk. Layout is in [README.md](README.md).
 ## Home Assistant changes
 - Claude has its own HA account; its sops credentials live under `~/secrets/`.
 - Bridge tools read decrypted copies in `~/.config/secrets/`.
-- Check they exist before asking for a credential; the tools read the file, you never print it.
+- The tools read the decrypted file; you never print it.
+- A missing copy is no reason to ask: run `sops exec-env` on its file under `~/secrets/`.
 - When a settings change comes up, offer to do it.
 - An install or setting change is toil unless the user learns from it or cares about the steps.
 - If the user wants to learn *how* and build expertise, walk them through it instead.
