@@ -11,6 +11,15 @@ home and the desk. Layout is in [README.md](README.md).
 - `scripts/verify_encrypted.py` (pre-commit and CI) fails on a tracked
   `secrets.yaml` or a `*.sops.*` file that is not really encrypted.
 
+## Home Assistant changes
+- Claude has its own HA account; its sops credentials live under `~/secrets/`.
+- Bridge tools read decrypted copies in `~/.config/secrets/`.
+- The tools read the decrypted file; you never print it.
+- A missing copy is no reason to ask: run `sops exec-env` on its file under `~/secrets/`.
+- When a settings change comes up, offer to do it.
+- An install or setting change is toil unless the user learns from it or cares about the steps.
+- If the user wants to learn *how* and build expertise, walk them through it instead.
+
 ## Checks before a PR
 - `yamllint --strict .`
 - `python3 scripts/verify_encrypted.py`
