@@ -48,5 +48,5 @@ apart. Subscribe the phone's ntfy app to both.
 | Long unbroken sitting | Claude Code active in every 10 minutes for 3 hours | nudges |
 
 To silence one: Grafana, Alerting, Silences, New silence, match `alertname`; or set
-`isPaused: true` on the rule in `rules.yaml`. Retune a threshold or window in the rule's
+`isPaused: true` on the rule in `rules.yaml` and restart Grafana. Retune a threshold or window in the rule's
 query there. Each alert's ntfy message carries its purpose and these steps.
