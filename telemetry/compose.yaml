@@ -49,6 +49,8 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD (see .env.example)}
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      PLAN_WEEK_USD: ${PLAN_WEEK_USD:?set PLAN_WEEK_USD (see .env.example)}
+      NTFY_URL: ${NTFY_URL:-http://host.docker.internal:8090}
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
     volumes:
@@ -57,6 +59,8 @@ services:
       # Unset: the empty folders beside this file, so the stack still comes up.
       - ${CLAUDE_CHECKOUT:-.}/dashboards:/etc/grafana/dashboards/claude:ro
       - ${CLAUDE_METRICS_DB_DIR:-./sqlite}:/var/lib/claude-sqlite:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reaches the ntfy on this box
     ports:
       - "${TELEMETRY_BIND:-127.0.0.1}:3030:3000"
     depends_on:
