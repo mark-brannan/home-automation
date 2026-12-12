@@ -16,6 +16,10 @@ The LD2410C's header is 1.27 mm pitch, not the 2.54 mm of a breadboard. Buy the 
 
 ## Wiring
 
+Soldering guides for the D1 mini build (colours, cut lengths, pads as the boards lie in the box)
+live with the hardware in the workshop repo: [power](https://github.com/mark-brannan/workshop/blob/main/projects/desk-presence-sensor/wiring/power.svg),
+[signals](https://github.com/mark-brannan/workshop/blob/main/projects/desk-presence-sensor/wiring/signals.svg), and the wire table in its [README](https://github.com/mark-brannan/workshop/blob/main/projects/desk-presence-sensor/README.md).
+
 | LD2410C | ESP32 |
 |---|---|
 | 5V | 5V (VIN) |
