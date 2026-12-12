@@ -33,7 +33,7 @@ groups:
             datasourceUid: victoriametrics
             model:
               refId: A
-              expr: sum(increase({__name__="claude_code.cost.usage"}[7d])) / ${PLAN_WEEK_USD}
+              expr: sum(sum_over_time({__name__="claude_code.cost.usage"}[7d])) / ${PLAN_WEEK_USD}
               instant: true
           - refId: B
             datasourceUid: __expr__
@@ -110,7 +110,7 @@ groups:
             datasourceUid: victoriametrics
             model:
               refId: A
-              expr: min_over_time(((sum(increase({__name__="claude_code.active_time.total"}[10m])) or vector(0)) > bool 0)[3h:10m])
+              expr: min_over_time(((sum(sum_over_time({__name__="claude_code.active_time.total"}[10m])) or vector(0)) > bool 0)[3h:10m])
               instant: true
           - refId: B
             datasourceUid: __expr__
