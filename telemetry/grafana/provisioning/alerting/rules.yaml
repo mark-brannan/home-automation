@@ -1,0 +1,129 @@
+# Three alert rules over the telemetry stack. Each carries `summary` (what
+# it is for) and `how_to_silence`, both sent in the ntfy message.
+#
+# To silence one: Grafana, Alerting, Silences, New silence, match on
+# alertname (http://localhost:3030/alerting/silence/new); or set
+# `isPaused: true` on the rule here and restart Grafana to stop it for good.
+# Retune a threshold or window in its query below. Edit here, not in the UI.
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: telemetry
+    folder: Telemetry alerts
+    interval: 5m
+    rules:
+      # Weekly spend: the last 7 days of Claude Code cost against the plan's
+      # weekly dollars (plan.week_usd, passed in as PLAN_WEEK_USD). Fires at
+      # 80% of the plan, while there is still week left to slow down.
+      - uid: spend-vs-plan
+        title: Weekly spend near plan
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          route: alerts
+        annotations:
+          summary: Claude Code spend over the last 7 days passed 80% of the plan's weekly dollars (plan.week_usd).
+          how_to_silence: Silence alertname "Weekly spend near plan" in Grafana (Alerting, Silences), or set isPaused in telemetry/grafana/provisioning/alerting/rules.yaml.
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: victoriametrics
+            model:
+              refId: A
+              expr: sum(increase({__name__="claude_code.cost.usage"}[7d])) / ${PLAN_WEEK_USD}
+              instant: true
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: gt, params: [0.8]}
+
+      # Collector silent: no Claude Code samples at all for 60 minutes. It
+      # also fires when nobody is using Claude Code, and when Windows
+      # sleeps (unknown whether WSL stops): then it is only a nudge to look.
+      - uid: collector-silent
+        title: Telemetry collector silent
+        condition: C
+        for: 0s
+        noDataState: Alerting
+        execErrState: Alerting
+        labels:
+          route: alerts
+        annotations:
+          summary: No Claude Code samples reached VictoriaMetrics for 60 minutes. The collector or stack may be down, or the machine asleep.
+          how_to_silence: Silence alertname "Telemetry collector silent" in Grafana (Alerting, Silences), or retune the 60m window in telemetry/grafana/provisioning/alerting/rules.yaml.
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: victoriametrics
+            model:
+              refId: A
+              expr: sum(count_over_time({__name__=~"claude_code.*"}[60m]))
+              instant: true
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: lt, params: [1]}
+
+      # Long unbroken sitting: Claude Code activity in every 10-minute slot
+      # of the last 3 hours, a stand-in for time at the desk until the
+      # desk-input exporter's away-from-keyboard spans are in the store;
+      # then point this at those and retune the 3h window.
+      - uid: long-sitting
+        title: Long unbroken sitting
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          route: nudges
+        annotations:
+          summary: Claude Code has been active in every 10 minutes for 3 hours. Stand up and move.
+          how_to_silence: Silence alertname "Long unbroken sitting" in Grafana (Alerting, Silences), or retune the 3h window in telemetry/grafana/provisioning/alerting/rules.yaml.
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: victoriametrics
+            model:
+              refId: A
+              expr: min_over_time(((sum(increase({__name__="claude_code.active_time.total"}[10m])) or vector(0)) > bool 0)[3h:10m])
+              instant: true
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: gt, params: [0.5]}

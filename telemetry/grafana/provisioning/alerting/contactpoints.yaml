@@ -1,0 +1,43 @@
+# Alerts go to the ntfy already running on this box (the boat stack's), on
+# topics of their own: the boat's topics stay apart. Subscribe a phone to
+# each topic in the ntfy app (server: this box's address, port 8090).
+# Edit here, not in the UI.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: ntfy-telemetry-alerts
+    receivers:
+      - uid: ntfy-telemetry-alerts
+        type: webhook
+        settings:
+          # ntfy's JSON publishing: POST to the root with the topic in the body.
+          url: ${NTFY_URL}
+          httpMethod: POST
+          payload:
+            template: >-
+              {{ coll.Dict
+              "topic" "claude-telemetry-alerts"
+              "title" (printf "%s: %s" .Status .CommonLabels.alertname)
+              "message" (printf "%s\n%s" .CommonAnnotations.summary .CommonAnnotations.how_to_silence)
+              "priority" 4
+              "tags" (coll.Slice "warning")
+              | data.ToJSON }}
+
+  - orgId: 1
+    name: ntfy-telemetry-nudges
+    receivers:
+      - uid: ntfy-telemetry-nudges
+        type: webhook
+        settings:
+          url: ${NTFY_URL}
+          httpMethod: POST
+          payload:
+            template: >-
+              {{ coll.Dict
+              "topic" "claude-telemetry-nudges"
+              "title" (printf "%s: %s" .Status .CommonLabels.alertname)
+              "message" (printf "%s\n%s" .CommonAnnotations.summary .CommonAnnotations.how_to_silence)
+              "priority" 3
+              "tags" (coll.Slice "chair")
+              | data.ToJSON }}
