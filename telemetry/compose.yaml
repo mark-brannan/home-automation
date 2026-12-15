@@ -51,7 +51,7 @@ services:
       - -ec
       - |
         case "$$PLAN_WEEK_USD" in
-          ''|*[!0-9.]*|*.*.*) echo "PLAN_WEEK_USD must be a number" >&2; exit 1 ;;
+          ''|.|0|0.|.0|*[!0-9.]*|*.*.*) echo "PLAN_WEEK_USD must be a number above zero" >&2; exit 1 ;;
         esac
         rm -rf /tmp/provisioning
         cp -r /etc/grafana/provisioning /tmp/provisioning
