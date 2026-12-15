@@ -45,14 +45,15 @@ services:
     restart: unless-stopped
     # Grafana does not expand env vars inside alert rule queries, so the
     # spend rule's yardstick is filled into a copy of the provisioning
-    # before Grafana starts. A PLAN_WEEK_USD that is not a number stops it.
+    # before Grafana starts. A PLAN_WEEK_USD that is not a number above zero
+    # stops it (a zero would make the spend alert fire on every evaluation).
     entrypoint:
       - /bin/sh
       - -ec
       - |
-        case "$$PLAN_WEEK_USD" in
-          ''|*[!0-9.]*|*.*.*) echo "PLAN_WEEK_USD must be a number" >&2; exit 1 ;;
-        esac
+        bad() { echo "PLAN_WEEK_USD must be a number above zero" >&2; exit 1; }
+        case "$$PLAN_WEEK_USD" in *[!0-9.]*|*.*.*) bad ;; esac
+        case "$$PLAN_WEEK_USD" in *[1-9]*) ;; *) bad ;; esac
         rm -rf /tmp/provisioning
         cp -r /etc/grafana/provisioning /tmp/provisioning
         sed -i "s/__PLAN_WEEK_USD__/$$PLAN_WEEK_USD/g" /tmp/provisioning/alerting/rules.yaml
