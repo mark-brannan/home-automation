@@ -33,7 +33,9 @@ groups:
             datasourceUid: victoriametrics
             model:
               refId: A
-              expr: sum(sum_over_time({__name__="claude_code.cost.usage"}[7d])) / ${PLAN_WEEK_USD}
+              # __PLAN_WEEK_USD__ is filled in by the grafana entrypoint in
+              # compose.yaml; Grafana itself leaves it as written.
+              expr: sum(sum_over_time({__name__="claude_code.cost.usage"}[7d])) / __PLAN_WEEK_USD__
               instant: true
           - refId: B
             datasourceUid: __expr__
