@@ -28,9 +28,4 @@ automation:
           title: Stand up, properly
           message: Sat 90 minutes.
 
-# Metrics: merge into the existing influxdb: block, or use `prometheus:` instead.
-# influxdb:
-#   include:
-#     entity_globs:
-#       - sensor.desk_presence_*
-#       - binary_sensor.desk_presence_*
+# Metrics: homeassistant/packages/telemetry_export.yaml exports these entities to the telemetry stack.

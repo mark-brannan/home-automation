@@ -1,0 +1,11 @@
+# VictoriaMetrics pulls Home Assistant's Prometheus endpoint, which
+# homeassistant/packages/telemetry_export.yaml turns on. HA_HOST and the
+# token file are set in compose.yaml; with no token the scrape fails and
+# nothing else is affected.
+scrape_configs:
+  - job_name: homeassistant
+    scrape_interval: 30s
+    metrics_path: /api/prometheus
+    bearer_token_file: /run/ha-token
+    static_configs:
+      - targets: ["%{HA_HOST}"]

@@ -22,8 +22,14 @@ services:
     command:
       - -storageDataPath=/storage
       - -retentionPeriod=12   # months
+      - -promscrape.config=/etc/promscrape.yaml
+      - -promscrape.suppressScrapeErrorsDelay=1h   # one log line an hour per failing target
+    environment:
+      HA_HOST: ${HA_HOST:-192.168.0.142:80}
     volumes:
       - vm-data:/storage
+      - ./promscrape.yaml:/etc/promscrape.yaml:ro
+      - ${HA_TOKEN_FILE:-/dev/null}:/run/ha-token:ro
     ports:
       - "127.0.0.1:8428:8428"
 

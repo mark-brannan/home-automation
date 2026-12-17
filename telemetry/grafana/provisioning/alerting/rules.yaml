@@ -129,3 +129,41 @@ groups:
               expression: B
               conditions:
                 - evaluator: {type: gt, params: [0.5]}
+
+      # Long sitting, chair: the desk presence radar saw someone in the chair
+      # for every 30 s scrape of the last 50 minutes (HA via promscrape.yaml).
+      # Runs beside the Claude Code stand-in above until one proves the better signal.
+      - uid: long-sitting-chair
+        title: Long sitting at the desk
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          route: nudges
+        annotations:
+          summary: The desk presence sensor has seen you in the chair for 50 minutes straight. Stand up and move.
+          how_to_silence: Silence alertname "Long sitting at the desk" in Grafana (Alerting, Silences), or retune the 50m window in telemetry/grafana/provisioning/alerting/rules.yaml.
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: victoriametrics
+            model:
+              refId: A
+              expr: (min_over_time(homeassistant_binary_sensor_state{entity="binary_sensor.desk_presence_presence"}[50m]) == 1) and (count_over_time(homeassistant_binary_sensor_state{entity="binary_sensor.desk_presence_presence"}[50m]) >= 90)
+              instant: true
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: gt, params: [0.5]}
