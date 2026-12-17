@@ -63,7 +63,7 @@ font:
     size: 12
 
 display:
-  # At the desk: the sitting time. FAR or away: it flashes frozen (halmet's burst, 6 x 150 ms
+  # At the desk: the sitting time, MM:SS up to 99:59, then HH:MM. FAR or away: it flashes frozen (halmet's burst, 6 x 150 ms
   # on/off, then 4 s steady), then counts the 5 min break down; at 0 the sitting is cleared.
   - platform: tm1637
     clk_pin: GPIO14   # D5
@@ -73,7 +73,7 @@ display:
     lambda: |-
       static uint32_t since = 0;   // when the burst ended
       static int n = 0;            // frames since leaving the desk
-      int shown = std::min(id(sit_s), 99 * 60 + 59);
+      int shown = id(sit_s);
       if (id(gone_s) == 0) {
         n = 0;
       } else if (id(sit_s) > 0) {
@@ -84,7 +84,8 @@ display:
           shown = std::max(0, ${break_s} - id(gone_s));
         }
       }
-      it.printf("%02d.%02d", (shown / 60) % 100, shown % 60);
+      if (shown >= 100 * 60) shown /= 60;   // past 99:59, HH:MM (01:40) instead of MM:SS
+      it.printf("%02d.%02d", shown / 60 % 100, shown % 60);
   # 0 sitting timer; 1 distance / micro macro (blank when away); 2 uptime;
   # 3 restart reason for 30 s after a reset, else the network, 4 s each:
   # joining: JOINING Ns (UNABLE TO JOIN after 2 min), host, MAC;
