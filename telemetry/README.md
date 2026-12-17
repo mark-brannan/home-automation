@@ -19,6 +19,8 @@ docker compose down       # stop; data stays in the named volumes
 | `PLAN_WEEK_USD` | required | `plan.week_usd` from `~/.claude/config.json`; the weekly spend rule's yardstick. |
 | `NTFY_URL` | `http://host.docker.internal:8090` | The ntfy server alerts are sent to. |
 | `CLAUDE_CHECKOUT` | unset | Path to a `mark-brannan/claude` checkout; Grafana loads its `dashboards/`. |
+| `HA_HOST` | `192.168.0.142:80` | Home Assistant, host and port, for the desk presence scrape. |
+| `HA_TOKEN_FILE` | unset | File holding a long-lived HA token made for this scrape; unset, the scrape fails quietly. |
 | `CLAUDE_METRICS_DB_DIR` | unset | Folder holding `metrics.db` from `bin/metrics-db`; unset, the SQLite panels show nothing. |
 
 ## Ports
@@ -46,7 +48,18 @@ apart. Subscribe the phone's ntfy app to both.
 | Weekly spend near plan | Last 7 days of Claude Code cost passed 80% of `PLAN_WEEK_USD` | alerts |
 | Telemetry collector silent | No Claude Code samples for 60 minutes | alerts |
 | Long unbroken sitting | Claude Code active in every 10 minutes for 3 hours | nudges |
+| Long sitting at the desk | Desk presence radar saw someone in the chair for 50 minutes straight | nudges |
 
 To silence one: Grafana, Alerting, Silences, New silence, match `alertname`; or set
 `isPaused: true` on the rule in `rules.yaml` and restart Grafana. Retune a threshold or window in the rule's
 query there. Each alert's ntfy message carries its purpose and these steps.
+
+## Home Assistant
+
+VictoriaMetrics also pulls Home Assistant's Prometheus endpoint every 30 s
+(`promscrape.yaml`), limited to the desk presence sensor by
+`homeassistant/packages/telemetry_export.yaml`. Series arrive as
+`homeassistant_binary_sensor_state{entity="binary_sensor.desk_presence_presence"}`
+and the like. Setup: drop that package into HA's `packages/` and restart HA;
+make a long-lived token in HA (Profile, Security) for this scrape alone, save
+it to a file, and point `HA_TOKEN_FILE` at it.

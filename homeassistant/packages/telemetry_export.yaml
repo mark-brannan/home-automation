@@ -1,0 +1,10 @@
+# Home Assistant package: expose the desk presence sensor to the telemetry stack.
+# Drop in <config>/packages/ (homeassistant: packages: !include_dir_named packages).
+# Serves /api/prometheus (bearer token); telemetry/promscrape.yaml pulls it into VictoriaMetrics.
+# Widen the globs to send more entities; each one is a new series kept 12 months.
+prometheus:
+  namespace: homeassistant
+  filter:
+    include_entity_globs:
+      - binary_sensor.desk_presence_*
+      - sensor.desk_presence_*
