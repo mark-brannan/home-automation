@@ -56,10 +56,7 @@ query there. Each alert's ntfy message carries its purpose and these steps.
 
 ## Home Assistant
 
-VictoriaMetrics also pulls Home Assistant's Prometheus endpoint every 30 s
-(`promscrape.yaml`), limited to the desk presence sensor by
-`homeassistant/packages/telemetry_export.yaml`. Series arrive as
-`homeassistant_binary_sensor_state{entity="binary_sensor.desk_presence_presence"}`
-and the like. Setup: drop that package into HA's `packages/` and restart HA;
-make a long-lived token in HA (Profile, Security) for this scrape alone, save
-it to a file, and point `HA_TOKEN_FILE` at it.
+VictoriaMetrics also pulls Home Assistant's Prometheus endpoint (`promscrape.yaml`),
+limited to the desk presence sensor by `homeassistant/packages/telemetry_export.yaml`.
+Setup: drop that package into HA's `packages/` and restart HA; make a long-lived token
+in HA (Profile, Security) for this scrape alone and point `HA_TOKEN_FILE` at its file.
