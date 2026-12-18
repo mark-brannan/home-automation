@@ -36,10 +36,13 @@ def resolve_origin(host):
     port, so authenticated calls must go straight to the final origin.
     """
     global ORIGIN
-    try:
-        r = requests.get(f"http://{host}:8123/api/onboarding", timeout=10)
-    except requests.ConnectionError:  # newer HAOS answers on :80 only
+    if urlparse(f"//{host}").port:  # explicit port: probe it as given
         r = requests.get(f"http://{host}/api/onboarding", timeout=10)
+    else:
+        try:
+            r = requests.get(f"http://{host}:8123/api/onboarding", timeout=10)
+        except requests.ConnectionError:  # newer HAOS answers on :80 only
+            r = requests.get(f"http://{host}/api/onboarding", timeout=10)
     u = urlparse(r.url)
     ORIGIN = f"{u.scheme}://{u.netloc}"
 
