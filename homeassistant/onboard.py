@@ -12,7 +12,7 @@ always: open the instance in a browser and finish that one step by hand.
 
 Usage:
     python3 onboard.py --host 192.168.0.XXX \
-        --name "Solace" --username admin --password '...' \
+        --name "Solace" --username admin --password-file /path/to/password \
         --location-name Home --lat 00.0 --lon -000.0 \
         --elevation 0 --unit-system metric --time-zone America/Los_Angeles
 
