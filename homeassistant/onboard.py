@@ -108,7 +108,11 @@ def login(host, username, password):
                       timeout=10, json={"client_id": cid,
                       "username": username, "password": password})
     r.raise_for_status()
-    return exchange_token(host, r.json()["result"])
+    res = r.json()
+    if res.get("type") != "create_entry":
+        raise RuntimeError("login did not finish (wrong password or MFA?): "
+                           f"{res.get('errors') or res.get('step_id')}")
+    return exchange_token(host, res["result"])
 
 
 def ws_call(host, token, msg):
