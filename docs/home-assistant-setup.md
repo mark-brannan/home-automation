@@ -1,6 +1,6 @@
 # Home Assistant: basics
 
-Home Assistant (HA) is not running yet. This page records what to buy and where the official steps are. Follow the official pages; they change.
+Home Assistant (HA) is running on a Raspberry Pi, with the desk presence sensor adopted; [`telemetry/`](../telemetry/README.md#home-assistant) has the config that pulls its readings. This page records the hardware choice and where the official steps are, for a rebuild. Follow the official pages; they change.
 
 ## Hardware
 
@@ -11,7 +11,7 @@ Home Assistant (HA) is not running yet. This page records what to buy and where 
 
 ## Install
 
-HA OS is the recommended type for your own hardware.
+Done; these are for a rebuild. HA OS is the recommended type for your own hardware.
 
 - Overview: https://www.home-assistant.io/installation/
 - Raspberry Pi: https://www.home-assistant.io/installation/raspberrypi
@@ -20,7 +20,7 @@ HA OS is the recommended type for your own hardware.
 
 ## Adopt the ESPHome desk sensor
 
-No reflash is needed; the device already runs the native API with encryption.
+Done; to redo it, no reflash is needed, as the device already runs the native API with encryption.
 
 1. In HA, install the ESPHome Device Builder add-on if you want to manage devices there (optional; the files in this repo still build with the CLI).
 2. Open Settings > Devices & services. HA discovers `desk-presence` automatically; click Add on the discovered card. If it does not appear, add the ESPHome integration by hand and enter host `desk-presence.local`.
