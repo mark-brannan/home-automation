@@ -32,7 +32,7 @@ docker compose down       # stop; data stays in the named volumes
 | 8428 | VictoriaMetrics, query API, localhost only |
 | 9428 | VictoriaLogs, query API, localhost only |
 
-Grafana's data sources and dashboard provider are files under `grafana/provisioning/`;
+Grafana's data sources and dashboard providers are files under `grafana/provisioning/`;
 its three plugins are pinned in `compose.yaml` and fetched on first start.
 Metrics are kept 12 months and logs 90 days, set in `compose.yaml`.
 
