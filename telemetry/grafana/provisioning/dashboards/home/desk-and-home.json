@@ -1,7 +1,7 @@
 {
   "uid": "desk-and-home",
   "title": "Desk and home",
-  "description": "A Home Assistant sensor and this machine's own desk data on one clock.",
+  "description": "A Home Assistant sensor and this machine's own desk data on one clock. Typing comes from bin/input-telemetry-export in mark-brannan/claude: a gauge, each point the key presses in its own 5 s, so summing points gives a count.",
   "tags": [
     "home"
   ],
