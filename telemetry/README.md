@@ -60,3 +60,5 @@ VictoriaMetrics also pulls Home Assistant's Prometheus endpoint (`promscrape.yam
 limited to the desk presence sensor by `homeassistant/packages/telemetry_export.yaml`.
 Setup: drop that package into HA's `packages/` and restart HA; make a long-lived token
 in HA (Profile, Security) for this scrape alone and point `HA_TOKEN_FILE` at its file.
+
+The Desk and home dashboard (`grafana/provisioning/dashboards/home/`) shows that sensor over typing rate.
