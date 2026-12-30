@@ -18,3 +18,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261203t022412z
 - Workshop device named workshop (friendly name Workshop) Undo: rename back; nothing flashed Said: https://github.com/mark-brannan/home-automation/pull/14#discussion_r4779019752 ([#14](https://github.com/mark-brannan/home-automation/pull/14))
+
+### 20261230t132257z
+- laundry-drain: wet after three readings 10 s apart, dry again above 1.5 V Undo: edit the settings in esphome/laundry-drain.yaml ([#31](https://github.com/mark-brannan/home-automation/pull/31))
