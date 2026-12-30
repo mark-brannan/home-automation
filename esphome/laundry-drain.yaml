@@ -1,0 +1,160 @@
+# Laundry drain: ESP8266 (Wemos D1 mini) watching for standing water outside the
+# basement laundry room, and on its floor. Design: docs/laundry-drain/README.md
+substitutions:
+  name: laundry-drain
+  friendly_name: Laundry Drain
+  # Probe thresholds, set from the bench test. Water pulls the reading down.
+  wet_below_v: "1.2"
+  dry_above_v: "1.5"
+  broken_above_v: "2.9"
+  # 16_BITS for an ADS1115, 12_BITS for an ADS1015.
+  ads_resolution: 16_BITS
+  # DHT22, or DHT11 for the blue one.
+  dht_model: DHT22
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+esp8266:
+  board: d1_mini
+
+packages:
+  wifi: !include common/wifi.yaml
+  api: !include common/api.yaml
+  ota: !include common/ota.yaml
+  logger: !include common/logger.yaml
+  web: !include common/web.yaml
+
+i2c:
+  sda: GPIO4   # D2
+  scl: GPIO5   # D1
+
+ads1115:
+  address: 0x48   # ADDR pin left open or tied to GND
+
+# One pulse feeds both probe circuits. High only while a reading is taken.
+# D0 is high during boot; the circuits' capacitors block it.
+output:
+  - platform: gpio
+    id: probe_pulse
+    pin: GPIO16   # D0
+
+# Pulse, let C1 settle for 10 ms, read both probes, pulse off. About 15 ms in
+# all, in one lambda so the pulse cannot be stretched by other work.
+interval:
+  - interval: 10s
+    then:
+      - lambda: |-
+          id(probe_pulse).turn_on();
+          delay(10);
+          id(outside_probe_v).update();
+          id(inside_probe_v).update();
+          id(probe_pulse).turn_off();
+
+sensor:
+  - platform: ads1115
+    id: outside_probe_v
+    name: Outside probe
+    multiplexer: A0_GND
+    gain: 4.096
+    resolution: ${ads_resolution}
+    sample_rate: 860
+    update_interval: never
+    entity_category: diagnostic
+    filters: &probe_filters
+      - timeout:
+          timeout: 60s   # no reading for a minute: NaN, which the fault sensor reads
+          value: !lambda return NAN;
+      - delta: 0.02
+  - platform: ads1115
+    id: inside_probe_v
+    name: Inside probe
+    multiplexer: A1_GND
+    gain: 4.096
+    resolution: ${ads_resolution}
+    sample_rate: 860
+    update_interval: never
+    entity_category: diagnostic
+    filters: *probe_filters
+
+  - platform: dht
+    pin: GPIO13   # D7
+    model: ${dht_model}
+    update_interval: 60s
+    temperature:
+      name: Temperature
+    humidity:
+      name: Humidity
+
+  - platform: wifi_signal
+    name: WiFi signal
+    update_interval: 60s
+
+binary_sensor:
+  # Low volts is wet. Two thresholds, so a reading near the line does not flicker.
+  - platform: template
+    name: Outside water
+    device_class: moisture
+    lambda: |-
+      static bool wet = false;
+      const float v = id(outside_probe_v).state;
+      if (std::isnan(v)) return {};   // no reading: the fault sensor says so
+      wet = v < (wet ? ${dry_above_v}f : ${wet_below_v}f);
+      return wet;
+    filters: &wet_filters
+      - delayed_on: 25s    # three readings in a row
+      - delayed_off: 25s
+  - platform: template
+    name: Inside water
+    device_class: moisture
+    lambda: |-
+      static bool wet = false;
+      const float v = id(inside_probe_v).state;
+      if (std::isnan(v)) return {};   // no reading: the fault sensor says so
+      wet = v < (wet ? ${dry_above_v}f : ${wet_below_v}f);
+      return wet;
+    filters: *wet_filters
+
+  # Cable or crimp broken, or the ADS board not answering.
+  - platform: template
+    name: Outside probe fault
+    device_class: problem
+    entity_category: diagnostic
+    lambda: |-
+      const float v = id(outside_probe_v).state;
+      return std::isnan(v) || v > ${broken_above_v}f;
+    filters:
+      - delayed_on: 60s
+  - platform: template
+    name: Inside probe fault
+    device_class: problem
+    entity_category: diagnostic
+    lambda: |-
+      const float v = id(inside_probe_v).state;
+      return std::isnan(v) || v > ${broken_above_v}f;
+    filters:
+      - delayed_on: 60s
+
+  # Float switch to ground, closed when lifted. If it reads backwards, flip the
+  # float over on its stem.
+  - platform: gpio
+    name: Outside high water
+    device_class: moisture
+    pin:
+      number: GPIO14   # D5
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on: 5s
+      - delayed_off: 5s
+
+  # Reed switch to ground, closed when the magnet is near: high is open.
+  - platform: gpio
+    name: Door
+    device_class: door
+    pin:
+      number: GPIO12   # D6
+      mode: INPUT_PULLUP
+    filters:
+      - delayed_on_off: 100ms
