@@ -63,7 +63,9 @@ sensor:
     update_interval: never
     entity_category: diagnostic
     filters: &probe_filters
-      - timeout: 60s   # no reading for a minute: unknown, which reads as a fault
+      - timeout:
+          timeout: 60s   # no reading for a minute: NaN, which the fault sensor reads
+          value: !lambda return NAN;
       - delta: 0.02
   - platform: ads1115
     id: inside_probe_v

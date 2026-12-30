@@ -40,7 +40,7 @@ If Home Assistant shows the whole device as unavailable, it is not watching.
 | ESP8266, D1 mini or NodeMCU | 1 | on hand; pin names below are the printed ones |
 | ADS1115 or ADS1015 board, inputs A0 to A3 | 1 | on hand, exact chip to be checked |
 | Bilge probe | 2 | [build guide](https://github.com/mark-brannan/symphony/blob/main/research/dry-bilge/README.md#the-probe), unchanged |
-| 10 kΩ resistor | 6 | |
+| 10 kΩ resistor | 6 | 7 with a bare 4-pin DHT |
 | 220 kΩ resistor | 2 | |
 | 10 nF capacitor | 2 | |
 | 10 µF 50 V ceramic capacitor | 4 | |
