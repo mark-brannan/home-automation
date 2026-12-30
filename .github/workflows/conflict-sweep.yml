@@ -6,8 +6,9 @@ name: Conflict sweep
 on:
   push:
     # Every branch, so a conflict made by pushing to a branch is caught at
-    # once. Mergify's queue branches are its own.
-    branches: ['**', '!mergify/**']
+    # once. Mergify's queue branches are its own; Dependabot's runs get no
+    # secrets, and a push to main catches their conflicts.
+    branches: ['**', '!mergify/**', '!dependabot/**']
   workflow_dispatch:
     inputs:
       force:
@@ -20,6 +21,11 @@ permissions:
 
 jobs:
   sweep:
+    # One sweep at a time: until a sweep reads only its own branch's pull
+    # requests (.github#200), two at once can hand the same head over twice.
+    concurrency:
+      group: conflict-sweep
+      cancel-in-progress: false
     # What the called workflow's jobs ask for; a caller must grant at least that.
     permissions:
       contents: read
