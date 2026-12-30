@@ -24,7 +24,7 @@ docker compose down       # stop; data stays in the named volumes
 | `CLAUDE_CHECKOUT` | unset | Path to a `mark-brannan/claude` checkout; Grafana loads its `dashboards/`. |
 | `HA_HOST` | `192.168.0.142:80` | Home Assistant, host and port, for the desk presence scrape. |
 | `HA_TOKEN_FILE` | unset | File holding a long-lived HA token made for this scrape; unset, the scrape fails quietly. |
-| `CLAUDE_METRICS_DB_DIR` | required | Folder holding `metrics.db` from `bin/metrics-db`; `./sqlite`, an empty folder, on a host without one. |
+| `CLAUDE_METRICS_DB_DIR` | required | Folder holding `metrics.db` from `bin/metrics-db`; `./sqlite`, an empty folder, where there is no `metrics.db`. |
 
 ## Ports
 
