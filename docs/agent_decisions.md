@@ -24,3 +24,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261231t091604z
 - The `announce` job now sets up Python 3.12 to install `coverage`. ([#32](https://github.com/mark-brannan/home-automation/pull/32))
+
+### 20261231t091608z
+- All Python outside tests counts, run or not. ([#32](https://github.com/mark-brannan/home-automation/pull/32))
