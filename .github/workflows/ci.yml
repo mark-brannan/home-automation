@@ -94,8 +94,7 @@ jobs:
       - run: python3 -m coverage run bridge/announce.test.py
       - run: python3 -m coverage combine -q && python3 -m coverage xml -q -o coverage.xml
       # On main too: main's report at a PR's merge base is what the total's delta is measured against.
-      - if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
-        uses: actions/upload-artifact@v7.0.2
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: coverage
           path: coverage.xml
