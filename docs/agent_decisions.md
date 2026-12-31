@@ -21,3 +21,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261230t132257z
 - laundry-drain: wet after three readings 10 s apart, dry again above 1.5 V Undo: edit the settings in esphome/laundry-drain.yaml ([#31](https://github.com/mark-brannan/home-automation/pull/31))
+
+### 20261231t091604z
+- The `announce` job now sets up Python 3.12 to install `coverage`. ([#32](https://github.com/mark-brannan/home-automation/pull/32))
