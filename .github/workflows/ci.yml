@@ -79,11 +79,38 @@ jobs:
   announce:
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    env:
+      COVERAGE_ROOT: ${{ github.workspace }}
+      COVERAGE_RCFILE: ${{ github.workspace }}/.github/coveragerc
+      COVERAGE_FILE: ${{ github.workspace }}/.coverage
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - run: python3 bridge/announce.test.py
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -q coverage==7.18.1
+      - run: python3 -m coverage run bridge/announce.test.py
+      - run: python3 -m coverage combine -q && python3 -m coverage xml -q -o coverage.xml
+      # On main too: main's report at a PR's merge base is what the total's delta is measured against.
+      - if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: coverage
+          path: coverage.xml
+          retention-days: 90
+
+  # Of the lines a pull request changes, the share the tests hit; the total's
+  # move against main's report at the merge base. A measurement, not a gate, so
+  # it stays out of ci-gate's needs.
+  coverage:
+    needs: announce
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+    uses: mark-brannan/.github/.github/workflows/coverage.yml@main
 
   # Refuses to call an empty PR green.
   nonempty:
