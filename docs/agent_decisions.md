@@ -27,3 +27,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261231t091608z
 - All Python outside tests counts, run or not. ([#32](https://github.com/mark-brannan/home-automation/pull/32))
+
+### 20261231t092229z
+- Runs on main are no longer cancelled by a newer push, so each keeps its coverage report. ([#32](https://github.com/mark-brannan/home-automation/pull/32))
