@@ -21,11 +21,6 @@ permissions:
 
 jobs:
   sweep:
-    # One sweep at a time: until a sweep reads only its own branch's pull
-    # requests (.github#200), two at once can hand the same head over twice.
-    concurrency:
-      group: conflict-sweep
-      cancel-in-progress: false
     # What the called workflow's jobs ask for; a caller must grant at least that.
     permissions:
       contents: read
