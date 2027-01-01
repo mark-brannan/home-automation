@@ -19,7 +19,7 @@ docker compose down       # stop; data stays in the named volumes
 | `PLAN_WEEK_USD` | required | `plan.week_usd` from `~/.claude/config.json`; the weekly spend rule's yardstick. |
 | `NTFY_URL` | `http://host.docker.internal:8090` | The ntfy server alerts are sent to. |
 | `CLAUDE_CHECKOUT` | unset | Path to a `mark-brannan/claude` checkout; Grafana loads its `dashboards/`. |
-| `HA_HOST` | `192.168.0.142:80` | Home Assistant, host and port, for the desk presence scrape. |
+| `HA_HOST` | `192.168.0.142:80` | Home Assistant, host and port, for the Home Assistant scrape. |
 | `HA_TOKEN_FILE` | unset | File holding a long-lived HA token made for this scrape; unset, the scrape fails quietly. |
 | `CLAUDE_METRICS_DB_DIR` | unset | Folder holding `metrics.db` from `bin/metrics-db`; unset, the SQLite panels show nothing. |
 
