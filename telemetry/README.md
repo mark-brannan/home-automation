@@ -19,7 +19,7 @@ docker compose down       # stop; data stays in the named volumes
 | `PLAN_WEEK_USD` | required | `plan.week_usd` from `~/.claude/config.json`; the weekly spend rule's yardstick. |
 | `NTFY_URL` | `http://host.docker.internal:8090` | The ntfy server alerts are sent to. |
 | `CLAUDE_CHECKOUT` | unset | Path to a `mark-brannan/claude` checkout; Grafana loads its `dashboards/`. |
-| `HA_HOST` | `192.168.0.142:80` | Home Assistant, host and port, for the desk presence scrape. |
+| `HA_HOST` | `192.168.0.142:80` | Home Assistant, host and port, for the Home Assistant scrape. |
 | `HA_TOKEN_FILE` | unset | File holding a long-lived HA token made for this scrape; unset, the scrape fails quietly. |
 | `CLAUDE_METRICS_DB_DIR` | unset | Folder holding `metrics.db` from `bin/metrics-db`; unset, the SQLite panels show nothing. |
 
@@ -34,7 +34,7 @@ docker compose down       # stop; data stays in the named volumes
 
 Grafana's data sources and dashboard provider are files under `grafana/provisioning/`;
 its three plugins are pinned in `compose.yaml` and fetched on first start.
-Metrics are kept 12 months and logs 90 days, set in `compose.yaml`.
+Metrics are kept for good (100 years, the maximum) and logs 90 days, set in `compose.yaml`.
 
 ## Alerts
 
@@ -57,6 +57,6 @@ query there. Each alert's ntfy message carries its purpose and these steps.
 ## Home Assistant
 
 VictoriaMetrics also pulls Home Assistant's Prometheus endpoint (`promscrape.yaml`),
-limited to the desk presence sensor by `homeassistant/packages/telemetry_export.yaml`.
+limited to the desk presence and Google Health sensors by `homeassistant/packages/telemetry_export.yaml`.
 Setup: drop that package into HA's `packages/` and restart HA; make a long-lived token
 in HA (Profile, Security) for this scrape alone and point `HA_TOKEN_FILE` at its file.

@@ -1,10 +1,14 @@
-# Home Assistant package: expose the desk presence sensor to the telemetry stack.
+# Home Assistant package: expose desk presence and Google Health to the telemetry stack.
 # Drop in <config>/packages/ (homeassistant: packages: !include_dir_named packages).
 # Serves /api/prometheus (bearer token); telemetry/promscrape.yaml pulls it into VictoriaMetrics.
-# Widen the globs to send more entities; each one is a new series kept 12 months.
+# Widen the globs to send more entities; each one is a new series kept for good.
+# Google Health entities take the Google account's display name by default; rename
+# them to sensor.google_health_* in Home Assistant or the glob below misses them.
+# Several are disabled by default (sedentary time among them); enable every one.
 prometheus:
   namespace: homeassistant
   filter:
     include_entity_globs:
       - binary_sensor.desk_presence_*
       - sensor.desk_presence_*
+      - sensor.google_health_*
