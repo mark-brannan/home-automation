@@ -5,6 +5,9 @@ VictoriaMetrics and logs and events in VictoriaLogs, and a Grafana over both
 (apart from the boat stack's). The folder stands alone:
 copy it to any Docker host and it comes up empty and starts taking data.
 
+Grafana here is for alerts and for zooming into live data. The dashboard for
+everyday reading is the page `bin/metrics-dashboard` builds in `mark-brannan/claude`.
+
 ```bash
 docker compose up -d      # from this folder
 docker compose down       # stop; data stays in the named volumes
@@ -21,7 +24,7 @@ docker compose down       # stop; data stays in the named volumes
 | `CLAUDE_CHECKOUT` | unset | Path to a `mark-brannan/claude` checkout; Grafana loads its `dashboards/`. |
 | `HA_HOST` | `192.168.0.142:80` | Home Assistant, host and port, for the Home Assistant scrape. |
 | `HA_TOKEN_FILE` | unset | File holding a long-lived HA token made for this scrape; unset, the scrape fails quietly. |
-| `CLAUDE_METRICS_DB_DIR` | unset | Folder holding `metrics.db` from `bin/metrics-db`; unset, the SQLite panels show nothing. |
+| `CLAUDE_METRICS_DB_DIR` | required | Folder holding `metrics.db` from `bin/metrics-db`; `./sqlite`, an empty folder, where there is no `metrics.db`. |
 
 ## Ports
 

@@ -78,9 +78,10 @@ services:
     volumes:
       - grafana-data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
-      # Unset: the empty folders beside this file, so the stack still comes up.
+      # Unset: the empty folder beside this file, so the stack still comes up.
       - ${CLAUDE_CHECKOUT:-.}/dashboards:/etc/grafana/dashboards/claude:ro
-      - ${CLAUDE_METRICS_DB_DIR:-./sqlite}:/var/lib/claude-sqlite:ro
+      # Required: left unset, half the spend dashboard went blank unnoticed.
+      - ${CLAUDE_METRICS_DB_DIR:?set CLAUDE_METRICS_DB_DIR (see .env.example)}:/var/lib/claude-sqlite:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"   # reaches the ntfy on this box
     ports:
