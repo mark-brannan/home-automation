@@ -90,7 +90,7 @@ def fetch(url, data=None, headers=None, tries=6):
             except ValueError:
                 msg = ""
             raise Refused(f"HTTP {e.code} {msg or ''}".strip()) from None
-        except (urllib.error.URLError, TimeoutError) as e:
+        except (OSError, http.client.HTTPException) as e:
             if n == tries - 1:
                 raise Refused(f"unreachable: {e}") from None
             time.sleep(2 ** n)
@@ -166,8 +166,19 @@ def store(db, kind, points):
     days = {}
     for p in points:
         days.setdefault(day_of(p), []).append(p)
-    for day, new in days.items():
-        held = {key_of(p): p for p in read_day(db, kind, day)}
+    # A revised named point may have moved across UTC midnight: drop its old copy from the neighbouring days.
+    moved = {p["name"]: day for day, new in days.items() for p in new if p.get("name")}
+    todo = set(days)
+    for day in days:
+        if day != "undated":
+            d = dt.date.fromisoformat(day)
+            todo |= {(d + dt.timedelta(n)).isoformat() for n in (-1, 1)} if moved else set()
+    for day in sorted(todo):
+        new = days.get(day, [])
+        before = read_day(db, kind, day)
+        held = {key_of(p): p for p in before if moved.get(key_of(p), day) == day}
+        if day not in days and len(held) == len(before):
+            continue
         held.update((key_of(p), p) for p in new)
         text = "\n".join(json.dumps(held[k], separators=(",", ":"), sort_keys=True) for k in sorted(held))
         db.execute("REPLACE INTO days VALUES(?,?,?,?)",
