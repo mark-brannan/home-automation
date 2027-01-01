@@ -27,12 +27,15 @@ def steps(day, minute=0, count="10", source="watch"):
 class Fake:
     """Serves pages in order; the token is the next page's number."""
 
-    def __init__(self, pages, break_at=None, error="HTTP 503"):
+    def __init__(self, pages, break_at=None, error="HTTP 503", rollup_break=None):
+        self.rollup_break = rollup_break
         self.pages, self.break_at, self.error, self.asked = pages, break_at, error, []
 
     def call(self, path, body=None):
         if body is not None:
             self.asked.append(body)
+            if len(self.asked) == self.rollup_break:
+                raise hi.Refused(self.error)
             return {"rollupDataPoints": [{"civilStartTime": body["range"]["start"],
                                           "totalCalories": {"kcalSum": 2000}}]}
         token = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(path).query)).get("pageToken")
@@ -127,13 +130,34 @@ class Store(unittest.TestCase):
             self.assertEqual(hi.day_of(point), day)
 
     def test_rollups_cover_every_day_since_the_first_steps(self):
-        hi.store(self.db, "steps", [steps("2026-12-01")])
+        hi.sync_pages(self.db, Fake([[steps("2026-12-01")]]), "steps", False, TODAY)
         fake = Fake([])
         hi.sync_rollup(self.db, fake, "total-calories", False, TODAY)
         self.assertEqual(hi.iso(fake.asked[0]["range"]["start"]["date"]), "2026-12-01")
         self.assertEqual(hi.iso(fake.asked[-1]["range"]["end"]["date"]), "2027-01-11")
         for a, b in zip(fake.asked, fake.asked[1:]):
             self.assertEqual(a["range"]["end"], b["range"]["start"])
+
+    def test_rollups_wait_until_the_steps_walk_has_finished(self):
+        walk, totals = Fake([[steps("2027-01-09")], [steps("2019-01-01")]], break_at=1), Fake([])
+        with self.assertRaises(hi.Refused):
+            hi.sync_pages(self.db, walk, "steps", False, TODAY)
+        with self.assertRaises(hi.Refused):
+            hi.sync_rollup(self.db, totals, "total-calories", False, TODAY)
+        self.assertEqual(totals.asked, [])
+        hi.sync_pages(self.db, walk, "steps", False, TODAY)
+        hi.sync_rollup(self.db, totals, "total-calories", False, TODAY)
+        self.assertEqual(hi.iso(totals.asked[0]["range"]["start"]["date"]), "2019-01-01")
+
+    def test_a_stopped_rollup_resumes_near_where_it_was(self):
+        hi.sync_pages(self.db, Fake([[steps("2026-01-01")]]), "steps", False, TODAY)
+        with self.assertRaises(hi.Refused):
+            hi.sync_rollup(self.db, Fake([], rollup_break=4), "total-calories", False, TODAY)
+        fake = Fake([])
+        hi.sync_rollup(self.db, fake, "total-calories", False, TODAY)
+        # three windows of 14 days held, less the overlap
+        self.assertEqual(hi.iso(fake.asked[0]["range"]["start"]["date"]), "2026-01-29")
+        self.assertEqual(hi.iso(fake.asked[-1]["range"]["end"]["date"]), "2027-01-11")
 
 
 if __name__ == "__main__":
