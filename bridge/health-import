@@ -235,8 +235,10 @@ def sync_rollup(db, client, kind, full, today):
     """Daily totals, for types Google only serves summed; back to the first steps."""
     row = db.execute("SELECT done FROM progress WHERE type=?", (kind,)).fetchone()
     first = db.execute("SELECT min(day) FROM days WHERE type='steps'").fetchone()[0]
-    if not first:
-        raise Refused("needs steps first, to know how far back to go")
+    # Steps come newest first, so a walk cut short says nothing about the first day.
+    walked = db.execute("SELECT done FROM progress WHERE type='steps'").fetchone()
+    if not first or not walked or not walked[0]:
+        raise Refused("needs the whole steps history first, to know how far back to go")
     start = dt.date.fromisoformat(first)
     if row and not full:
         start = max(start, dt.date.fromisoformat(row[0]) - dt.timedelta(OVERLAP_DAYS))
@@ -252,9 +254,10 @@ def sync_rollup(db, client, kind, full, today):
             if not got.get("nextPageToken"):
                 break
             body["pageToken"] = got["nextPageToken"]
+        db.execute("REPLACE INTO progress VALUES(?,?,?,?)",
+                   (kind, None, today.isoformat(), min(stop, today).isoformat()))
+        db.commit()
         start = stop
-    db.execute("REPLACE INTO progress VALUES(?,?,?,?)", (kind, None, today.isoformat(), today.isoformat()))
-    db.commit()
     return count
 
 
