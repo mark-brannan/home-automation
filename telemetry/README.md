@@ -57,6 +57,6 @@ query there. Each alert's ntfy message carries its purpose and these steps.
 ## Home Assistant
 
 VictoriaMetrics also pulls Home Assistant's Prometheus endpoint (`promscrape.yaml`),
-limited to the desk presence sensor by `homeassistant/packages/telemetry_export.yaml`.
+limited to the desk presence and Google Health sensors by `homeassistant/packages/telemetry_export.yaml`.
 Setup: drop that package into HA's `packages/` and restart HA; make a long-lived token
 in HA (Profile, Security) for this scrape alone and point `HA_TOKEN_FILE` at its file.
