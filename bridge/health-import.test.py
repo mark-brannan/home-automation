@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """health-import against a stand-in for Google: python3 bridge/health-import.test.py"""
 import datetime as dt
+import http.client
 import importlib.machinery
 import importlib.util
 import os
 import sys
 import unittest
+import unittest.mock
 import urllib.parse
 
 sys.dont_write_bytecode = True
@@ -41,6 +43,14 @@ class Fake:
             raise hi.Refused(self.error)
         more = {"nextPageToken": str(n + 1)} if n + 1 < len(self.pages) else {}
         return {"dataPoints": self.pages[n], **more}
+
+
+class Fetch(unittest.TestCase):
+    def test_a_dropped_connection_is_a_refusal_not_a_crash(self):
+        for broken in (http.client.RemoteDisconnected("gone"), http.client.IncompleteRead(b"")):
+            with unittest.mock.patch.object(hi.urllib.request, "urlopen", side_effect=broken), \
+                    unittest.mock.patch.object(hi.time, "sleep"), self.assertRaises(hi.Refused):
+                hi.fetch("https://example.invalid")
 
 
 class Store(unittest.TestCase):
@@ -88,6 +98,16 @@ class Store(unittest.TestCase):
         hi.store(self.db, "steps", [steps("2027-01-09", count="99")])
         held = hi.read_day(self.db, "steps", "2027-01-09")
         self.assertEqual(sorted(p["steps"]["count"] for p in held), ["10", "10", "99"])
+
+    def test_a_night_revised_across_midnight_is_held_once(self):
+        def night(name, start):
+            return {"name": name, "sleep": {"interval": {"startTime": start, "endTime": "2027-01-10T07:00:00Z"}}}
+        hi.store(self.db, "sleep", [night("a", "2027-01-09T23:50:00Z"), night("b", "2027-01-09T14:00:00Z")])
+        hi.store(self.db, "sleep", [night("a", "2027-01-10T00:10:00Z")])
+        self.assertEqual([p["name"] for p in hi.read_day(self.db, "sleep", "2027-01-09")], ["b"])
+        self.assertEqual([p["name"] for p in hi.read_day(self.db, "sleep", "2027-01-10")], ["a"])
+        hi.store(self.db, "sleep", [night("a", "2027-01-09T23:55:00Z")])
+        self.assertEqual(self.days("sleep"), ["2027-01-09"])
 
     def test_labels_at_one_time_stay_apart(self):
         def zone(name):

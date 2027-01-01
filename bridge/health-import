@@ -23,6 +23,7 @@ import argparse
 import datetime as dt
 import getpass
 import gzip
+import http.client
 import http.server
 import json
 import os
@@ -162,27 +163,36 @@ def read_day(db, kind, day):
     return [json.loads(x) for x in gzip.decompress(row[0]).splitlines()] if row else []
 
 
+def write_day(db, kind, day, held):
+    if not held:
+        db.execute("DELETE FROM days WHERE type=? AND day=?", (kind, day))
+        return
+    text = "\n".join(json.dumps(held[k], separators=(",", ":"), sort_keys=True) for k in sorted(held))
+    db.execute("REPLACE INTO days VALUES(?,?,?,?)",
+               (kind, day, len(held), gzip.compress(text.encode(), mtime=0)))
+
+
+def neighbours(day):
+    if day == "undated":
+        return []
+    return [(dt.date.fromisoformat(day) + dt.timedelta(n)).isoformat() for n in (-1, 1)]
+
+
 def store(db, kind, points):
     days = {}
     for p in points:
         days.setdefault(day_of(p), []).append(p)
-    # A revised named point may have moved across UTC midnight: drop its old copy from the neighbouring days.
-    moved = {p["name"]: day for day, new in days.items() for p in new if p.get("name")}
-    todo = set(days)
-    for day in days:
-        if day != "undated":
-            d = dt.date.fromisoformat(day)
-            todo |= {(d + dt.timedelta(n)).isoformat() for n in (-1, 1)} if moved else set()
-    for day in sorted(todo):
-        new = days.get(day, [])
-        before = read_day(db, kind, day)
-        held = {key_of(p): p for p in before if moved.get(key_of(p), day) == day}
-        if day not in days and len(held) == len(before):
-            continue
+    for day, new in days.items():
+        # A revision can carry a named point over midnight: take the old copy out.
+        named = {p["name"] for p in new if p.get("name")}
+        for near in neighbours(day) if named else ():
+            held = {key_of(p): p for p in read_day(db, kind, near)}
+            kept = {k: p for k, p in held.items() if k not in named}
+            if len(kept) < len(held):
+                write_day(db, kind, near, kept)
+        held = {key_of(p): p for p in read_day(db, kind, day)}
         held.update((key_of(p), p) for p in new)
-        text = "\n".join(json.dumps(held[k], separators=(",", ":"), sort_keys=True) for k in sorted(held))
-        db.execute("REPLACE INTO days VALUES(?,?,?,?)",
-                   (kind, day, len(held), gzip.compress(text.encode(), mtime=0)))
+        write_day(db, kind, day, held)
 
 
 def sync_pages(db, client, kind, full, today):
