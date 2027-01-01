@@ -35,7 +35,7 @@ docker compose down       # stop; data stays in the named volumes
 | 8428 | VictoriaMetrics, query API, localhost only |
 | 9428 | VictoriaLogs, query API, localhost only |
 
-Grafana's data sources and dashboard provider are files under `grafana/provisioning/`;
+Grafana's data sources and dashboard providers are files under `grafana/provisioning/`;
 its three plugins are pinned in `compose.yaml` and fetched on first start.
 Metrics are kept for good (100 years, the maximum) and logs 90 days, set in `compose.yaml`.
 
@@ -63,3 +63,5 @@ VictoriaMetrics also pulls Home Assistant's Prometheus endpoint (`promscrape.yam
 limited to the desk presence and Google Health sensors by `homeassistant/packages/telemetry_export.yaml`.
 Setup: drop that package into HA's `packages/` and restart HA; make a long-lived token
 in HA (Profile, Security) for this scrape alone and point `HA_TOKEN_FILE` at its file.
+
+The Desk and home dashboard (`grafana/provisioning/dashboards/home/`) shows that sensor over typing rate.

@@ -1,0 +1,13 @@
+# This repo's own dashboards, in home/ beside this file. Change them there,
+# never in the UI.
+apiVersion: 1
+
+providers:
+  - name: home
+    folder: Home
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 60
+    options:
+      path: /etc/grafana/provisioning/dashboards/home
