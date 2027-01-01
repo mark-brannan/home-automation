@@ -34,7 +34,7 @@ docker compose down       # stop; data stays in the named volumes
 
 Grafana's data sources and dashboard provider are files under `grafana/provisioning/`;
 its three plugins are pinned in `compose.yaml` and fetched on first start.
-Metrics are kept 12 months and logs 90 days, set in `compose.yaml`.
+Metrics are kept for good (100 years, the maximum) and logs 90 days, set in `compose.yaml`.
 
 ## Alerts
 

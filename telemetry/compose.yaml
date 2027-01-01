@@ -21,7 +21,7 @@ services:
     restart: unless-stopped
     command:
       - -storageDataPath=/storage
-      - -retentionPeriod=12   # months
+      - -retentionPeriod=100y   # the maximum: nothing expires
       - -promscrape.config=/etc/promscrape.yaml
       - -promscrape.suppressScrapeErrorsDelay=1h   # one log line an hour per failing target
     environment:
