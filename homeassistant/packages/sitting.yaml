@@ -1,7 +1,7 @@
-# Home Assistant package: sitting nags and metrics for the desk presence sensor.
+# Home Assistant package: sitting reminder and metrics for the desk presence sensor.
 # Drop in <config>/packages/ (homeassistant: packages: !include_dir_named packages).
 # Entity ids follow ESPHome's naming for device "desk-presence"; confirm them in Developer Tools > States.
-# notify.ntfy is a placeholder: use whatever notify service reaches your phone.
+# notify.pushover has no target here, so it reaches every device on its Pushover account.
 
 automation:
   - id: sitting_nag_50
@@ -10,22 +10,17 @@ automation:
       - trigger: numeric_state
         entity_id: sensor.desk_presence_sitting_seconds
         above: 3000
+    # Once per sitting: a state that isn't a number ("unavailable" after a reconnect
+    # or an HA restart) re-arms the trigger, so the return would send it again.
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.from_state is not none
+             and trigger.from_state.state | is_number }}
     actions:
-      - action: notify.ntfy
+      - action: notify.pushover
         data:
           title: Stand up
-          message: Sat 50 minutes.
-
-  - id: sitting_nag_90
-    alias: Sitting nag, 90 minutes
-    triggers:
-      - trigger: numeric_state
-        entity_id: sensor.desk_presence_sitting_seconds
-        above: 5400
-    actions:
-      - action: notify.ntfy
-        data:
-          title: Stand up, properly
-          message: Sat 90 minutes.
+          message: 50 minutes sitting. Time for a short break.
 
 # Metrics: homeassistant/packages/telemetry_export.yaml exports these entities to the telemetry stack.
