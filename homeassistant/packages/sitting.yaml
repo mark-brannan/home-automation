@@ -10,9 +10,8 @@ automation:
       - trigger: numeric_state
         entity_id: sensor.desk_presence_sitting_seconds
         above: 3000
-    # Once per sitting: the count only falls when a break clears it. But "unavailable"
-    # reads as below the threshold, so without this a reconnect or an HA restart
-    # would send it again.
+    # Once per sitting: a state that isn't a number ("unavailable" after a reconnect
+    # or an HA restart) re-arms the trigger, so the return would send it again.
     conditions:
       - condition: template
         value_template: >-
