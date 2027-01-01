@@ -1,0 +1,333 @@
+#!/usr/bin/env python3
+# health-import: copy everything Google Health holds (Fitbit included) into one
+# local SQLite file, back to the first day recorded, so a question asked later
+# can be answered from the past. Collects every readable type; derives nothing.
+#
+# Usage: health-import auth            once: paste the OAuth client, then consent
+#        health-import sync [TYPE]...  first run takes the whole history and can
+#                                      be stopped and resumed; later runs take
+#                                      what is new plus the last 14 days again
+#        health-import sync --full     walk the whole history again
+#        health-import status          days and size held, per type
+#        health-import show TYPE DAY   the points of one day, one JSON per line
+#
+# The OAuth client is the one made for Home Assistant's Google Health
+# integration, with http://localhost:8765/ added as a second redirect URI.
+#
+# Store: ~/.local/share/google-health/health.db (HEALTH_DB names another), table
+# days(type, day, points, gz): one gzipped JSON-lines blob per type and UTC day.
+# A point that comes again replaces the stored one; nothing is ever deleted.
+# Credentials: ~/.config/secrets/google_health.json, mode 600, never printed.
+# Exit 0 done, 1 some type failed or Google refused, 2 usage.
+import argparse
+import datetime as dt
+import getpass
+import gzip
+import http.server
+import json
+import os
+import secrets
+import sqlite3
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+sys.dont_write_bytecode = True
+
+CREDS = os.environ.get("HEALTH_CREDS", os.path.expanduser("~/.config/secrets/google_health.json"))
+DB = os.environ.get("HEALTH_DB", os.path.expanduser("~/.local/share/google-health/health.db"))
+API = "https://health.googleapis.com"
+TOKEN_URL = "https://oauth2.googleapis.com/token"
+AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
+REDIRECT = "http://localhost:8765/"
+OVERLAP_DAYS = 14   # a tracker can sync late, and sleep is revised after the fact
+ROLLUP_DAYS = 14    # the widest range every rollup type accepts
+SCOPE = "https://www.googleapis.com/auth/googlehealth."
+SCOPES = [SCOPE + s + ".readonly" for s in (
+    "activity_and_fitness", "ecg", "health_metrics_and_measurements", "irn",
+    "location", "mindfulness", "nutrition", "profile", "settings", "sleep")]
+
+# type -> (API version, method). Google offers no read for the types left out.
+TYPES = {t: ("v4", "list") for t in """
+    active-energy-burned active-minutes active-zone-minutes activity-level altitude
+    blood-glucose body-fat core-body-temperature daily-heart-rate-variability
+    daily-heart-rate-zones daily-oxygen-saturation daily-respiratory-rate
+    daily-resting-heart-rate daily-sleep-temperature-derivations daily-vo2-max
+    distance electrocardiogram exercise food food-measurement-unit heart-rate
+    heart-rate-variability height hydration-log irregular-rhythm-notification
+    nutrition-log oxygen-saturation respiratory-rate-sleep-summary run-vo2-max
+    sedentary-period sleep steps swim-lengths-data time-in-heart-rate-zone vo2-max
+    weight""".split()}
+TYPES.update({t: ("v4beta", "list") for t in """
+    heart-rate-notification mindfulness-session running-vertical-oscillation
+    skin-temperature-sensors speed step-cadence stride-length""".split()})
+TYPES["floors"] = ("v4", "reconcile")
+TYPES["total-calories"] = ("v4", "rollup")
+TYPES["calories-in-heart-rate-zone"] = ("v4", "rollup")
+SMALL_PAGES = {"exercise", "sleep"}
+
+
+class Refused(Exception):
+    """Google said no; the message is safe to print."""
+
+
+def fetch(url, data=None, headers=None, tries=6):
+    """JSON from a URL, waiting out rate limits and server errors."""
+    for n in range(tries):
+        try:
+            with urllib.request.urlopen(
+                    urllib.request.Request(url, data=data, headers=headers or {}), timeout=60) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if (e.code == 429 or e.code >= 500) and n < tries - 1:
+                time.sleep(2 ** n)
+                continue
+            try:
+                err = json.load(e).get("error")
+                msg = err.get("message") if isinstance(err, dict) else err
+            except ValueError:
+                msg = ""
+            raise Refused(f"HTTP {e.code} {msg or ''}".strip()) from None
+        except (urllib.error.URLError, TimeoutError) as e:
+            if n == tries - 1:
+                raise Refused(f"unreachable: {e}") from None
+            time.sleep(2 ** n)
+
+
+class Client:
+    def __init__(self, creds):
+        self.creds, self.token, self.until = creds, None, 0
+
+    def call(self, path, body=None):
+        if time.time() > self.until:
+            form = {k: self.creds[k] for k in ("client_id", "client_secret", "refresh_token")}
+            got = fetch(TOKEN_URL, urllib.parse.urlencode(
+                {**form, "grant_type": "refresh_token"}).encode())
+            self.token, self.until = got["access_token"], time.time() + got["expires_in"] - 120
+        return fetch(API + path, None if body is None else json.dumps(body).encode(),
+                     {"Authorization": "Bearer " + self.token, "Content-Type": "application/json"})
+
+
+def iso(date):
+    return f"{date['year']:04d}-{date['month']:02d}-{date['day']:02d}"
+
+
+def value(point):
+    """The one typed part of a point: everything but its name and its source."""
+    return next((v for k, v in point.items()
+                 if isinstance(v, dict) and k not in ("dataSource", "civilStartTime", "civilEndTime")), {})
+
+
+def day_of(point):
+    """The day a point belongs to, or 'undated' (food entries carry no time)."""
+    if "civilStartTime" in point:
+        return iso(point["civilStartTime"]["date"])
+    v = value(point)
+    if "date" in v:
+        return iso(v["date"])
+    when = v.get("interval", {}).get("startTime") or v.get("sampleTime", {}).get("physicalTime")
+    return when[:10] if when else "undated"
+
+
+def key_of(point):
+    """What makes two fetched points the same point, revised or not."""
+    if point.get("name"):
+        return point["name"]
+    v = value(point)
+    when = (point.get("civilStartTime") or v.get("date") or v.get("sampleTime", {}).get("physicalTime")
+            or [v.get("interval", {}).get(k) for k in ("startTime", "endTime")])
+    # Labels beside the time (an activity level, a zone) tell points at one time apart.
+    labels = {k: x for k, x in v.items() if isinstance(x, str) and not x.lstrip("-").replace(".", "").isdigit()
+              and k not in ("createTime", "updateTime")}
+    return json.dumps([when, point.get("dataSource"), labels], sort_keys=True)
+
+
+def open_db(path=None):
+    path = path or DB
+    os.makedirs(os.path.dirname(path) or ".", mode=0o700, exist_ok=True)
+    db = sqlite3.connect(path)
+    os.chmod(path, 0o600)
+    db.executescript("""
+        CREATE TABLE IF NOT EXISTS days(type TEXT, day TEXT, points INTEGER, gz BLOB,
+                                        PRIMARY KEY(type, day)) WITHOUT ROWID;
+        CREATE TABLE IF NOT EXISTS progress(type TEXT PRIMARY KEY, page TEXT, started TEXT, done TEXT);
+    """)
+    return db
+
+
+def read_day(db, kind, day):
+    row = db.execute("SELECT gz FROM days WHERE type=? AND day=?", (kind, day)).fetchone()
+    return [json.loads(x) for x in gzip.decompress(row[0]).splitlines()] if row else []
+
+
+def store(db, kind, points):
+    days = {}
+    for p in points:
+        days.setdefault(day_of(p), []).append(p)
+    for day, new in days.items():
+        held = {key_of(p): p for p in read_day(db, kind, day)}
+        held.update((key_of(p), p) for p in new)
+        text = "\n".join(json.dumps(held[k], separators=(",", ":"), sort_keys=True) for k in sorted(held))
+        db.execute("REPLACE INTO days VALUES(?,?,?,?)",
+                   (kind, day, len(held), gzip.compress(text.encode(), mtime=0)))
+
+
+def sync_pages(db, client, kind, full, today):
+    """Walk pages, newest first, until the last finished sync less the overlap."""
+    version, method = TYPES[kind]
+    page, started, done = db.execute(
+        "SELECT page, started, done FROM progress WHERE type=?", (kind,)).fetchone() or (None, None, None)
+    if full:
+        page = done = None
+    if not page:
+        started = today.isoformat()
+    stop = (dt.date.fromisoformat(done) - dt.timedelta(OVERLAP_DAYS)).isoformat() if done else ""
+    count, resumed = 0, bool(page)
+    while True:
+        query = {"pageSize": 25 if kind in SMALL_PAGES else 10000, **({"pageToken": page} if page else {})}
+        suffix = ":reconcile" if method == "reconcile" else ""
+        try:
+            got = client.call(f"/{version}/users/me/dataTypes/{kind}/dataPoints{suffix}?"
+                              + urllib.parse.urlencode(query))
+        except Refused as e:
+            if resumed and "HTTP 400" in str(e):   # the saved page expired: start over
+                page, resumed, started = None, False, today.isoformat()
+                continue
+            raise
+        resumed = False
+        points = got.get("dataPoints", [])
+        store(db, kind, points)
+        count += len(points)
+        page = got.get("nextPageToken")
+        oldest = min((day_of(p) for p in points), default=None)
+        if not page or (oldest and stop and oldest < stop):
+            page, done = None, started
+        db.execute("REPLACE INTO progress VALUES(?,?,?,?)", (kind, page, started, done))
+        db.commit()
+        if not page:
+            return count
+
+
+def sync_rollup(db, client, kind, full, today):
+    """Daily totals, for types Google only serves summed; back to the first steps."""
+    row = db.execute("SELECT done FROM progress WHERE type=?", (kind,)).fetchone()
+    first = db.execute("SELECT min(day) FROM days WHERE type='steps'").fetchone()[0]
+    if not first:
+        raise Refused("needs steps first, to know how far back to go")
+    start = dt.date.fromisoformat(first)
+    if row and not full:
+        start = max(start, dt.date.fromisoformat(row[0]) - dt.timedelta(OVERLAP_DAYS))
+    count, end = 0, today + dt.timedelta(1)
+    while start < end:
+        stop = min(start + dt.timedelta(ROLLUP_DAYS), end)
+        civil = [{"date": {"year": d.year, "month": d.month, "day": d.day}} for d in (start, stop)]
+        body = {"range": {"start": civil[0], "end": civil[1]}, "windowSizeDays": 1}
+        while True:
+            got = client.call(f"/v4/users/me/dataTypes/{kind}/dataPoints:dailyRollUp", body)
+            store(db, kind, got.get("rollupDataPoints", []))
+            count += len(got.get("rollupDataPoints", []))
+            if not got.get("nextPageToken"):
+                break
+            body["pageToken"] = got["nextPageToken"]
+        start = stop
+    db.execute("REPLACE INTO progress VALUES(?,?,?,?)", (kind, None, today.isoformat(), today.isoformat()))
+    db.commit()
+    return count
+
+
+def cmd_sync(args):
+    unknown = [t for t in args.types if t not in TYPES]
+    if unknown:
+        print(f"unknown type: {', '.join(unknown)}", file=sys.stderr)
+        return 2
+    try:
+        with open(CREDS) as f:
+            client = Client(json.load(f))
+    except FileNotFoundError:
+        print("no credentials yet: run `health-import auth`", file=sys.stderr)
+        return 1
+    db, today, failed = open_db(), dt.datetime.now(dt.timezone.utc).date(), 0
+    for kind in sorted(args.types or TYPES, key=lambda t: TYPES[t][1] == "rollup"):
+        run = sync_rollup if TYPES[kind][1] == "rollup" else sync_pages
+        try:
+            print(f"{kind}: {run(db, client, kind, args.full, today)} points", flush=True)
+        except Refused as e:
+            failed += 1
+            print(f"{kind}: {e}", file=sys.stderr, flush=True)
+    return 1 if failed else 0
+
+
+def cmd_status(_args):
+    for kind, days, points, size, first, last in open_db().execute(
+            "SELECT type, count(*), sum(points), sum(length(gz)), min(day), max(day) FROM days GROUP BY type"):
+        print(f"{kind:36} {first} to {last}  {days:5} days {points:10,} points {size / 1e6:8.1f} MB")
+    return 0
+
+
+def cmd_show(args):
+    for p in read_day(open_db(), args.type, args.day):
+        print(json.dumps(p))
+    return 0
+
+
+def cmd_auth(_args):
+    creds = {"client_id": input("Client ID: ").strip(),
+             "client_secret": getpass.getpass("Client secret (hidden): ").strip()}
+    state, got = secrets.token_urlsafe(16), {}
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            query = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(self.path).query))
+            if query.get("state") == state:
+                got.update(query)
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"Done. You can close this tab.")
+
+        def log_message(self, *_):   # the request line holds the code
+            pass
+
+    print("\nOpen this, and tick everything you want kept:\n\n" + AUTH_URL + "?" + urllib.parse.urlencode({
+        "client_id": creds["client_id"], "redirect_uri": REDIRECT, "response_type": "code",
+        "scope": " ".join(SCOPES), "access_type": "offline", "prompt": "consent", "state": state}) + "\n")
+    with http.server.HTTPServer(("127.0.0.1", 8765), Handler) as server:
+        while not got:
+            server.handle_request()
+    if "code" not in got:
+        print(f"Google refused: {got.get('error')}", file=sys.stderr)
+        return 1
+    try:
+        reply = fetch(TOKEN_URL, urllib.parse.urlencode({
+            **creds, "code": got["code"], "redirect_uri": REDIRECT,
+            "grant_type": "authorization_code"}).encode())
+    except Refused as e:
+        print(f"Google refused: {e}", file=sys.stderr)
+        return 1
+    os.makedirs(os.path.dirname(CREDS), mode=0o700, exist_ok=True)
+    with open(os.open(CREDS, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        json.dump({**creds, "refresh_token": reply["refresh_token"]}, f)
+    print("Connected. Next: health-import sync")
+    return 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="health-import")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("auth").set_defaults(run=cmd_auth)
+    p = sub.add_parser("sync")
+    p.add_argument("types", nargs="*")
+    p.add_argument("--full", action="store_true")
+    p.set_defaults(run=cmd_sync)
+    sub.add_parser("status").set_defaults(run=cmd_status)
+    p = sub.add_parser("show")
+    p.add_argument("type")
+    p.add_argument("day")
+    p.set_defaults(run=cmd_show)
+    args = ap.parse_args(argv)
+    return args.run(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

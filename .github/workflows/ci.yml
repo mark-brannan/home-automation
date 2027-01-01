@@ -75,7 +75,7 @@ jobs:
             echo "::endgroup::"
           done
 
-  # bridge/announce against a stand-in Home Assistant; nothing is spoken. ~5 s.
+  # The bridge scripts against stand-ins for Home Assistant and Google; nothing is spoken. ~5 s.
   announce:
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -92,6 +92,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -q -c requirements-ci.txt coverage
       - run: python3 -m coverage run bridge/announce.test.py
+      - run: python3 -m coverage run bridge/health-import.test.py
       - run: python3 -m coverage combine -q && python3 -m coverage xml -q -o coverage.xml
       # On main too: main's report at a PR's merge base is what the total's delta is measured against.
       - uses: actions/upload-artifact@v7.0.2
