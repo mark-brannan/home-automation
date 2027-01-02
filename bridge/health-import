@@ -132,10 +132,16 @@ def day_of(point):
     return when[:10] if when else "undated"
 
 
+def name_of(point):
+    """A point's own name. Some types (nightly breathing rate) send one whose ID is empty: no name at all."""
+    name = point.get("name") or ""
+    return "" if name.endswith("/") else name
+
+
 def key_of(point):
     """What makes two fetched points the same point, revised or not."""
-    if point.get("name"):
-        return point["name"]
+    if name_of(point):
+        return name_of(point)
     v = value(point)
     when = (point.get("civilStartTime") or v.get("date") or v.get("sampleTime", {}).get("physicalTime")
             or [v.get("interval", {}).get(k) for k in ("startTime", "endTime")])
@@ -150,6 +156,7 @@ def open_db(path=None):
     os.makedirs(os.path.dirname(path) or ".", mode=0o700, exist_ok=True)
     db = sqlite3.connect(path)
     os.chmod(path, 0o600)
+    db.execute("PRAGMA journal_mode=WAL")   # so a look at the data never stops a running sync
     db.executescript("""
         CREATE TABLE IF NOT EXISTS days(type TEXT, day TEXT, points INTEGER, gz BLOB,
                                         PRIMARY KEY(type, day)) WITHOUT ROWID;
@@ -184,7 +191,7 @@ def store(db, kind, points):
         days.setdefault(day_of(p), []).append(p)
     for day, new in days.items():
         # A revision can carry a named point over midnight: take the old copy out.
-        named = {p["name"] for p in new if p.get("name")}
+        named = {name_of(p) for p in new} - {""}
         for near in neighbours(day) if named else ():
             held = {key_of(p): p for p in read_day(db, kind, near)}
             kept = {k: p for k, p in held.items() if k not in named}
