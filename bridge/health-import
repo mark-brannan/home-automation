@@ -17,7 +17,7 @@
 # Store: ~/.local/share/google-health/health.db (HEALTH_DB names another), table
 # days(type, day, points, gz): one gzipped JSON-lines blob per type and UTC day.
 # A point that comes again replaces the stored one; nothing is ever deleted.
-# While a sync runs, health.db-wal beside it holds the newest writes: copy both, or wait.
+# To copy it while a sync runs, use `sqlite3 health.db ".backup copy.db"`: a plain copy can miss the newest writes.
 # Credentials: ~/.config/secrets/google_health.json, mode 600, never printed.
 # Exit 0 done, 1 some type failed or Google refused, 2 usage.
 import argparse
