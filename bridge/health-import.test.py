@@ -6,6 +6,7 @@ import importlib.machinery
 import importlib.util
 import os
 import sys
+import tempfile
 import unittest
 import unittest.mock
 import urllib.parse
@@ -111,6 +112,30 @@ class Store(unittest.TestCase):
         self.assertEqual([p["name"] for p in hi.read_day(self.db, "sleep", "2027-01-10")], ["a"])
         hi.store(self.db, "sleep", [night("a", "2027-01-09T23:55:00Z")])
         self.assertEqual(self.days("sleep"), ["2027-01-09"])
+
+    def test_points_whose_name_has_no_id_stay_apart(self):
+        def night(when):
+            return {"name": "users/1/dataTypes/respiratory-rate-sleep-summary/dataPoints/",
+                    "respiratoryRateSleepSummary": {"sampleTime": {"physicalTime": when}}}
+        nights = [night("2026-12-01T06:00:00Z"), night("2026-12-02T06:00:00Z"), night("2026-12-02T14:00:00Z")]
+        for n in nights:
+            hi.store(self.db, "respiratory-rate-sleep-summary", [n])
+        held = [hi.read_day(self.db, "respiratory-rate-sleep-summary", d) for d in ("2026-12-01", "2026-12-02")]
+        self.assertEqual([len(h) for h in held], [1, 2])
+
+    def test_a_look_at_the_data_does_not_stop_a_sync(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "health.db")
+            writer = hi.open_db(path)
+            hi.store(writer, "steps", [steps("2026-12-01")])
+            writer.commit()
+            hi.store(writer, "steps", [steps("2026-12-02")])
+            reader = hi.open_db(path)
+            reader.execute("BEGIN")
+            self.assertEqual(reader.execute("SELECT day FROM days").fetchall(), [("2026-12-01",)])
+            writer.commit()
+            writer.close()
+            reader.close()
 
     def test_labels_at_one_time_stay_apart(self):
         def zone(name):
