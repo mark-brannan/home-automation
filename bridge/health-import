@@ -2,6 +2,9 @@
 # health-import: copy everything Google Health holds (Fitbit included) into one
 # local SQLite file, back to the first day recorded, so a question asked later
 # can be answered from the past. Collects every readable type; derives nothing.
+# Left out: Google's public food catalogue, reference data that is nobody's own
+# record. Data like that may be left out, but tell the owner each time some is
+# found, and list it here. Foods the owner made are kept.
 #
 # Usage: health-import auth            once: paste the OAuth client, then consent
 #        health-import sync [TYPE]...  first run takes the whole history and can
@@ -227,11 +230,14 @@ def sync_pages(db, client, kind, full, today):
             raise
         resumed = False
         points = got.get("dataPoints", [])
+        if kind == "food":
+            points = [p for p in points if p["food"].get("accessLevel") != "FOOD_ACCESS_LEVEL_PUBLIC"]
         store(db, kind, points)
         count += len(points)
         page = got.get("nextPageToken")
         oldest = min((day_of(p) for p in points), default=None)
-        if not page or (oldest and stop and oldest < stop):
+        # Own foods are listed first: a page with none is where the catalogue begins.
+        if not page or (oldest and stop and oldest < stop) or (kind == "food" and not points):
             page, done = None, started
         db.execute("REPLACE INTO progress VALUES(?,?,?,?)", (kind, page, started, done))
         db.commit()

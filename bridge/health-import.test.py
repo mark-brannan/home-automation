@@ -137,6 +137,17 @@ class Store(unittest.TestCase):
             writer.close()
             reader.close()
 
+    def test_own_foods_are_kept_and_the_public_catalogue_is_not_walked(self):
+        def food(n, level):
+            return {"name": f"users/1/dataTypes/food/dataPoints/{n}",
+                    "food": {"displayName": "x", "accessLevel": "FOOD_ACCESS_LEVEL_" + level}}
+        fake = Fake([[food(1, "PRIVATE"), food(2, "PUBLIC")], [food(3, "PUBLIC")], [food(4, "PUBLIC")]])
+        for _ in range(2):   # the second sync starts from the top again
+            fake.asked.clear()
+            self.assertEqual(hi.sync_pages(self.db, fake, "food", False, TODAY), 1)
+            self.assertEqual(fake.asked, [None, "1"])
+        self.assertEqual([p["name"][-2:] for p in hi.read_day(self.db, "food", "undated")], ["/1"])
+
     def test_labels_at_one_time_stay_apart(self):
         def zone(name):
             return {"timeInHeartRateZone": {"heartRateZoneType": name, "interval": {
