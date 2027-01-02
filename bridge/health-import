@@ -216,7 +216,7 @@ def sync_pages(db, client, kind, full, today):
     if not page:
         started = today.isoformat()
     stop = (dt.date.fromisoformat(done) - dt.timedelta(OVERLAP_DAYS)).isoformat() if done else ""
-    count, resumed, mixed = 0, bool(page), False
+    count, resumed, catalogue, mixed = 0, bool(page), False, False
     while True:
         query = {"pageSize": 25 if kind in SMALL_PAGES else 10000, **({"pageToken": page} if page else {})}
         suffix = ":reconcile" if method == "reconcile" else ""
@@ -232,7 +232,9 @@ def sync_pages(db, client, kind, full, today):
         points = got.get("dataPoints", [])
         if kind == "food":
             public = [value(p).get("accessLevel") == "FOOD_ACCESS_LEVEL_PUBLIC" for p in points]
-            mixed = mixed or public != sorted(public)   # an own food after a public one
+            order = [catalogue, *public]   # whether an earlier page had public foods, then this page
+            mixed = mixed or order != sorted(order)   # an own food after a public one
+            catalogue = catalogue or any(public)
             points = [p for p, is_public in zip(points, public) if not is_public]
         store(db, kind, points)
         count += len(points)

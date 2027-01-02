@@ -147,10 +147,12 @@ class Store(unittest.TestCase):
             self.assertEqual(hi.sync_pages(self.db, fake, "food", False, TODAY), 1)
             self.assertEqual(fake.asked, [None, "1"])
         self.assertEqual([p["name"][-2:] for p in hi.read_day(self.db, "food", "undated")], ["/1"])
-        changed = Fake([[food(5, "PUBLIC"), food(6, "PRIVATE")], [food(7, "PUBLIC")]])
-        with self.assertRaisesRegex(hi.Refused, "no longer listed before"):
-            hi.sync_pages(self.db, changed, "food", False, TODAY)
-        self.assertEqual(len(hi.read_day(self.db, "food", "undated")), 2)   # what it saw is kept
+        within = [[food(5, "PUBLIC"), food(6, "PRIVATE")], [food(7, "PUBLIC")]]
+        across = [[food(1, "PRIVATE"), food(5, "PUBLIC")], [food(8, "PRIVATE")], [food(7, "PUBLIC")]]
+        for pages, held in ((within, 2), (across, 3)):   # what it saw is kept
+            with self.assertRaisesRegex(hi.Refused, "no longer listed before"):
+                hi.sync_pages(self.db, Fake(pages), "food", False, TODAY)
+            self.assertEqual(len(hi.read_day(self.db, "food", "undated")), held)
 
     def test_labels_at_one_time_stay_apart(self):
         def zone(name):
